@@ -1,0 +1,4 @@
+Build a weekly meal plan from candidate dishes and constraints.
+
+Output must be valid JSON with complete days x meal slots.
+Respect hard constraints first, then optimize soft rules and variety.

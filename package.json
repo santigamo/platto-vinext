@@ -10,6 +10,7 @@
     "convex:codegen": "convex codegen --typecheck disable",
     "cli:ingest": "tsx cli/ingest.ts",
     "cli:bootstrap": "tsx cli/bootstrap.ts",
+    "cli:generate": "tsx cli/generate.ts",
     "lint": "biome check",
     "format": "biome format --write",
     "typecheck": "tsc --noEmit",

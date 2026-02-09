@@ -52,6 +52,56 @@ export const listUnmapped = query({
   },
 });
 
+export const listForPlanning = query({
+  args: {
+    allowUnmapped: v.boolean(),
+    excludedIngredientSlugs: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const excluded = new Set(args.excludedIngredientSlugs.map(toSlug));
+    const dishes = await ctx.db.query("dishes").collect();
+    const planningDishes = [];
+
+    for (const dish of dishes) {
+      const relations = await ctx.db
+        .query("dishIngredients")
+        .withIndex("by_dish", (q) => q.eq("dishId", dish._id))
+        .collect();
+
+      const mapped = relations.length > 0;
+      if (!args.allowUnmapped && !mapped) {
+        continue;
+      }
+
+      const ingredientSlugs: string[] = [];
+      for (const relation of relations) {
+        const ingredient = await ctx.db.get(relation.ingredientId);
+        if (ingredient) {
+          ingredientSlugs.push(ingredient.slug);
+        }
+      }
+
+      if (
+        excluded.size > 0 &&
+        ingredientSlugs.some((ingredientSlug) => excluded.has(ingredientSlug))
+      ) {
+        continue;
+      }
+
+      planningDishes.push({
+        _id: dish._id,
+        nameOriginal: dish.nameOriginal,
+        slug: dish.slug,
+        mapped,
+        ingredientSlugs,
+        totalMacros: dish.totalMacros,
+      });
+    }
+
+    return planningDishes;
+  },
+});
+
 export const upsert = mutation({
   args: {
     nameOriginal: v.string(),

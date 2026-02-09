@@ -117,3 +117,5 @@ If no browser tools are available, note in your progress report that manual brow
 - Treat OCR/LLM outputs as untrusted: validate strict JSON with Zod and retry before any DB mutation.
 - For bootstrap runs, persist macros at dish level and use `ingredients:upsert` + `dishIngredients:upsert` to avoid duplicate ingredients or duplicate dish-ingredient links.
 - Enforce a closed category/unit vocabulary in bootstrap schema so shopping aggregation stays consistent (`g|ml|unidad`).
+- For plan generation, classify rules into hard/soft and apply hard-rule filtering before dish selection.
+- Always validate generated plans for full day/meal coverage (`days * 6 meals`) before persisting as active.

@@ -42,6 +42,23 @@ export const convexFunctions = {
       { limit?: number },
       Array<{ _id: string; nameOriginal: string; slug: string }>
     >("dishes:listUnmapped"),
+    listForPlanning: makeFunctionReference<
+      "query",
+      { allowUnmapped: boolean; excludedIngredientSlugs: string[] },
+      Array<{
+        _id: string;
+        nameOriginal: string;
+        slug: string;
+        mapped: boolean;
+        ingredientSlugs: string[];
+        totalMacros?: {
+          calories: number;
+          protein: number;
+          carbs: number;
+          fat: number;
+        };
+      }>
+    >("dishes:listForPlanning"),
     upsert: makeFunctionReference<
       "mutation",
       {
@@ -94,6 +111,11 @@ export const convexFunctions = {
     >("dishIngredients:upsert"),
   },
   rules: {
+    listActive: makeFunctionReference<
+      "query",
+      Record<string, never>,
+      Array<{ _id: string; text: string; normalized: string; active: boolean }>
+    >("rules:listActive"),
     getByNormalized: makeFunctionReference<
       "query",
       { normalized: string },
@@ -106,6 +128,16 @@ export const convexFunctions = {
     >("rules:upsert"),
   },
   dietPlans: {
+    create: makeFunctionReference<
+      "mutation",
+      {
+        startDateISO: string;
+        tz: string;
+        source: string;
+        active?: boolean;
+      },
+      { planId: string }
+    >("dietPlans:create"),
     upsertBySource: makeFunctionReference<
       "mutation",
       { startDateISO: string; tz: string; source: string; active?: boolean },

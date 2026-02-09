@@ -9,6 +9,7 @@ Started: 2026-02-09
 - Ingest re-runs should upsert plans by source and replace plan entries atomically to avoid duplicate weekly rows.
 - Validate LLM output with strict schema + retries before writing any records.
 - Bootstrap ingredient payloads must use a closed vocabulary for units (`g|ml|unidad`) and categories to keep downstream shopping logic predictable.
+- Before persisting generated plans, validate full day/meal coverage and keep plan creation atomic (`dietPlans.create` + `dietPlanEntries.replaceForPlan`).
 
 ## Key Files
 - db/schema.ts
@@ -108,4 +109,28 @@ Started: 2026-02-09
   - Bootstrap should default to `--unmapped` dishes to minimize LLM calls and avoid reprocessing already linked dishes.
   - Keep dish-level macro totals in `dishes.totalMacros` so future plan generation can score nutritional targets without recomputing per run.
   - Convex-generated files can change format and include broad types; keep them out of Biome lint scope to avoid noisy false positives.
+---
+
+## [2026-02-09 19:33 CET] - [Phase 4 Generate Weekly Plan]
+- Implemented `cli/generate.ts` with preference flags (`--days`, `--people`, `--goal`, `--variety`, `--week-start`) and optional constraints (`--allow-unmapped`, `--exclude-ingredient`).
+- Added deterministic weekly planner utilities that classify rules (hard/soft), apply hard-rule filtering, enforce variety scoring, and validate full day/meal completeness before DB writes.
+- Extended Convex query surface with `dishes:listForPlanning` and wired generation persistence through `dietPlans:create` + `dietPlanEntries:replaceForPlan`.
+- Added tests for rule classification/filtering and plan completeness.
+- Files changed:
+  - package.json
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+  - convex/dishes.ts
+  - cli/generate.ts
+  - cli/utils/io.ts
+  - cli/utils/convex.ts
+  - cli/utils/generatePlanner.ts
+  - cli/utils/generatePlanner.test.ts
+  - prompts/generate-plan.txt
+- **Learnings for future iterations:**
+  - Treat hard-rule filtering as pre-selection on candidate dishes; fallback to unfiltered pool only when filtering eliminates everything.
+  - Keep generation deterministic by seeding dish scoring with week/goals, so reruns are reproducible.
+  - Validate `days * meals` completeness before writing plan entries to avoid partial active plans.
 ---

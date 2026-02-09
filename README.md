@@ -4,13 +4,14 @@ NutriPlan is a Next.js app with a Convex-backed CLI/data layer for meal planning
 
 ## Current status
 
-Phase 1, Phase 2, and Phase 3 are implemented:
+Phase 1, Phase 2, Phase 3, and Phase 4 are implemented:
 - Core tables and indexes are defined in `/Users/santi/Documents/projects/nutriplan/convex/schema.ts`.
 - Idempotent upserts exist for dishes, ingredients, rules, and imports.
 - Dish-to-ingredient links are deduplicated by composite index (`dishId`, `ingredientId`).
 - `cli/ingest.ts` is available for image diet ingestion with OCR + LLM parsing + schema validation.
 - Re-ingestion is idempotent via `importKey` checks and plan upsert-by-source behavior.
 - `cli/bootstrap.ts` is available for dish-to-ingredients/macros enrichment from LLM output.
+- `cli/generate.ts` is available for weekly plan generation from mapped dishes and active rules.
 
 ## Requirements
 
@@ -43,6 +44,7 @@ Configure `.env.local` (see `.env.example`) with:
 - `pnpm convex:codegen`: run Convex codegen (requires configured `CONVEX_DEPLOYMENT`).
 - `pnpm cli:ingest -- <image-path> [flags]`: ingest diet image.
 - `pnpm cli:bootstrap -- [flags]`: enrich dishes with ingredients and macros.
+- `pnpm cli:generate -- [flags]`: generate and persist active weekly plan.
 
 ## Phase 2 ingest usage
 
@@ -88,6 +90,24 @@ Supported flags:
 - `--edit` allow inline JSON replacement before saving each dish.
 - `--max-retries 2` max LLM retries on invalid JSON/schema output.
 
+## Phase 4 generate usage
+
+Example:
+
+```bash
+pnpm cli:generate -- --days 5 --people 1 --goal maintain --variety conservative --week-start 2026-02-10
+```
+
+Supported flags:
+- `--days N` number of planned days (1-14).
+- `--people N` people count for planning metadata.
+- `--goal maintain|cut|bulk` planning goal.
+- `--variety conservative|balanced|aggressive` repetition pressure.
+- `--week-start YYYY-MM-DD` required ISO start date.
+- `--allow-unmapped` include dishes without mapped ingredients.
+- `--exclude-ingredient "<name>"` filter out dishes containing that ingredient slug.
+- `--yes` skip confirmation prompt.
+
 ## Phase 1 verification
 
 Run:
@@ -104,3 +124,4 @@ Tests include explicit checks for:
 - ingest payload schema validation
 - day/meal expansion to plan entries
 - bootstrap payload schema validation (units/categories/macros contract)
+- weekly plan generation completeness + hard-rule filtering behavior

@@ -20,6 +20,17 @@ export type BootstrapCliArgs = {
   maxRetries: number;
 };
 
+export type GenerateCliArgs = {
+  days: number;
+  people: number;
+  goal: "maintain" | "cut" | "bulk";
+  variety: "conservative" | "balanced" | "aggressive";
+  weekStart: string;
+  allowUnmapped: boolean;
+  yes: boolean;
+  excludeIngredient: string[];
+};
+
 export function parseIngestArgs(argv: string[]): IngestCliArgs {
   const parsed: IngestCliArgs = {
     imagePath: "",
@@ -172,6 +183,95 @@ export function parseBootstrapArgs(argv: string[]): BootstrapCliArgs {
         }
         throw new Error(`Unexpected positional arg: ${token}`);
     }
+  }
+
+  return parsed;
+}
+
+export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
+  const parsed: GenerateCliArgs = {
+    days: 5,
+    people: 1,
+    goal: "maintain",
+    variety: "conservative",
+    weekStart: "",
+    allowUnmapped: false,
+    yes: false,
+    excludeIngredient: [],
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    const [flag, inlineValue] = token.split("=", 2);
+
+    const readValue = (name: string) => {
+      const value = inlineValue ?? argv[i + 1];
+      if (!value) {
+        throw new Error(`Missing value for ${name}`);
+      }
+      if (!inlineValue) {
+        i += 1;
+      }
+      return value;
+    };
+
+    switch (flag) {
+      case "--days": {
+        const value = Number.parseInt(readValue("--days"), 10);
+        if (!Number.isFinite(value) || value <= 0 || value > 14) {
+          throw new Error("--days must be an integer between 1 and 14");
+        }
+        parsed.days = value;
+        break;
+      }
+      case "--people": {
+        const value = Number.parseInt(readValue("--people"), 10);
+        if (!Number.isFinite(value) || value <= 0 || value > 20) {
+          throw new Error("--people must be an integer between 1 and 20");
+        }
+        parsed.people = value;
+        break;
+      }
+      case "--goal": {
+        const value = readValue("--goal");
+        if (!["maintain", "cut", "bulk"].includes(value)) {
+          throw new Error("--goal must be one of maintain|cut|bulk");
+        }
+        parsed.goal = value as GenerateCliArgs["goal"];
+        break;
+      }
+      case "--variety": {
+        const value = readValue("--variety");
+        if (!["conservative", "balanced", "aggressive"].includes(value)) {
+          throw new Error(
+            "--variety must be one of conservative|balanced|aggressive",
+          );
+        }
+        parsed.variety = value as GenerateCliArgs["variety"];
+        break;
+      }
+      case "--week-start":
+        parsed.weekStart = readValue("--week-start");
+        break;
+      case "--allow-unmapped":
+        parsed.allowUnmapped = true;
+        break;
+      case "--yes":
+        parsed.yes = true;
+        break;
+      case "--exclude-ingredient":
+        parsed.excludeIngredient.push(readValue("--exclude-ingredient"));
+        break;
+      default:
+        if (token.startsWith("--")) {
+          throw new Error(`Unknown flag: ${flag}`);
+        }
+        throw new Error(`Unexpected positional arg: ${token}`);
+    }
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.weekStart)) {
+    throw new Error("Missing or invalid --week-start (expected YYYY-MM-DD)");
   }
 
   return parsed;
