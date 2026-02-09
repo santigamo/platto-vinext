@@ -121,3 +121,5 @@ If no browser tools are available, note in your progress report that manual brow
 - Always validate generated plans for full day/meal coverage (`days * 6 meals`) before persisting as active.
 - Shopping list generation must fail fast when any planned dish lacks ingredient mappings, with a clear remediation (`cli/bootstrap -- --unmapped`).
 - Aggregate shopping totals by `ingredientSlug + unit`, then apply rounding and only then convert thresholds (`g->kg`, `ml->L`).
+- Expose read-side Convex queries for each CLI inspection resource (`list`/`listRecent`) so `cli/list` can stay thin and avoid ad-hoc table scans in the CLI.
+- Keep `cli/list stats` deterministic: compute mapped percentage from total dishes minus unmapped dishes and include recent imports status for quick health checks.

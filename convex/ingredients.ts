@@ -15,6 +15,18 @@ export const getBySlug = query({
   },
 });
 
+export const list = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const ingredients = await ctx.db.query("ingredients").collect();
+    ingredients.sort((a, b) => a.name.localeCompare(b.name));
+    if (!args.limit || args.limit <= 0) {
+      return ingredients;
+    }
+    return ingredients.slice(0, args.limit);
+  },
+});
+
 export const upsert = mutation({
   args: {
     name: v.string(),

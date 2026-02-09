@@ -22,6 +22,18 @@ export const getBySource = query({
   },
 });
 
+export const list = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const plans = await ctx.db.query("dietPlans").collect();
+    plans.sort((a, b) => b.createdAt - a.createdAt);
+    if (!args.limit || args.limit <= 0) {
+      return plans;
+    }
+    return plans.slice(0, args.limit);
+  },
+});
+
 export const create = mutation({
   args: {
     startDateISO: v.string(),

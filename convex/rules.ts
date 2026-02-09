@@ -13,6 +13,18 @@ export const listActive = query({
   },
 });
 
+export const list = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const rules = await ctx.db.query("rules").collect();
+    rules.sort((a, b) => b.createdAt - a.createdAt);
+    if (!args.limit || args.limit <= 0) {
+      return rules;
+    }
+    return rules.slice(0, args.limit);
+  },
+});
+
 export const getByNormalized = query({
   args: { normalized: v.string() },
   handler: async (ctx, args) => {

@@ -11,6 +11,7 @@ Started: 2026-02-09
 - Bootstrap ingredient payloads must use a closed vocabulary for units (`g|ml|unidad`) and categories to keep downstream shopping logic predictable.
 - Before persisting generated plans, validate full day/meal coverage and keep plan creation atomic (`dietPlans.create` + `dietPlanEntries.replaceForPlan`).
 - Shopping aggregation should sum by `ingredientSlug + unit`, round by configured steps, then convert large quantities (`g->kg`, `ml->L`).
+- CLI inspection flows should rely on dedicated Convex `list`/`listRecent` queries to keep stats consistent and avoid duplicated DB logic.
 
 ## Key Files
 - db/schema.ts
@@ -159,4 +160,29 @@ Started: 2026-02-09
   - Fail shopping generation if any dish in the active plan has no `dishIngredients`; partial lists are worse than explicit failure.
   - Keep aggregation keys as `ingredientSlug + unit` to avoid merging incompatible units.
   - Perform rounding before unit conversion to keep list quantities stable and predictable.
+---
+
+## [2026-02-09 19:52 CET] - [Phase 6 List and Health Checks]
+- Implemented `cli/list.ts` with resources `dishes`, `plans`, `rules`, `ingredients`, and `stats`, plus support for `dishes --unmapped` and `--limit`.
+- Added Convex read queries required by list/health checks: `ingredients:list`, `rules:list`, `dietPlans:list`, `imports:listRecent`, `dishes:getById`, and `dishIngredients:listByDishWithIngredient`.
+- Extended CLI argument parsing with `parseListArgs` and added validations for resource names and flag compatibility.
+- Added tests for list arg parsing.
+- Files changed:
+  - package.json
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+  - convex/dietPlans.ts
+  - convex/imports.ts
+  - convex/ingredients.ts
+  - convex/rules.ts
+  - cli/list.ts
+  - cli/utils/convex.ts
+  - cli/utils/io.ts
+  - cli/utils/io.list.test.ts
+- **Learnings for future iterations:**
+  - Keep list commands as read-only orchestration; push reusable retrieval/sorting logic into Convex queries.
+  - `stats` should always include recent import statuses to quickly detect ingest regressions.
+  - Validate list flags strictly (e.g., `--unmapped` only for dishes) to prevent ambiguous operator output.
 ---

@@ -25,6 +25,19 @@ export const convexFunctions = {
       },
       { importId: string; created: boolean }
     >("imports:upsert"),
+    listRecent: makeFunctionReference<
+      "query",
+      { limit?: number },
+      Array<{
+        _id: string;
+        importKey: string;
+        filePath: string;
+        provider: string;
+        promptVersion: string;
+        status: "pending" | "success" | "failed";
+        createdAt: number;
+      }>
+    >("imports:listRecent"),
   },
   dishes: {
     getById: makeFunctionReference<
@@ -93,6 +106,17 @@ export const convexFunctions = {
     >("dishes:setTotalMacros"),
   },
   ingredients: {
+    list: makeFunctionReference<
+      "query",
+      { limit?: number },
+      Array<{
+        _id: string;
+        name: string;
+        slug: string;
+        category: string;
+        createdAt: number;
+      }>
+    >("ingredients:list"),
     upsert: makeFunctionReference<
       "mutation",
       {
@@ -133,6 +157,17 @@ export const convexFunctions = {
     >("dishIngredients:upsert"),
   },
   rules: {
+    list: makeFunctionReference<
+      "query",
+      { limit?: number },
+      Array<{
+        _id: string;
+        text: string;
+        normalized: string;
+        active: boolean;
+        createdAt: number;
+      }>
+    >("rules:list"),
     listActive: makeFunctionReference<
       "query",
       Record<string, never>,
@@ -150,6 +185,18 @@ export const convexFunctions = {
     >("rules:upsert"),
   },
   dietPlans: {
+    list: makeFunctionReference<
+      "query",
+      { limit?: number },
+      Array<{
+        _id: string;
+        startDateISO: string;
+        tz: string;
+        source: string;
+        active: boolean;
+        createdAt: number;
+      }>
+    >("dietPlans:list"),
     getActive: makeFunctionReference<
       "query",
       Record<string, never>,

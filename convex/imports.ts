@@ -11,6 +11,16 @@ export const getByImportKey = query({
   },
 });
 
+export const listRecent = query({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, args) => {
+    const imports = await ctx.db.query("imports").collect();
+    imports.sort((a, b) => b.createdAt - a.createdAt);
+    const limit = args.limit && args.limit > 0 ? args.limit : 10;
+    return imports.slice(0, limit);
+  },
+});
+
 export const upsert = mutation({
   args: {
     importKey: v.string(),

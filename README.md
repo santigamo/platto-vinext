@@ -4,7 +4,7 @@ NutriPlan is a Next.js app with a Convex-backed CLI/data layer for meal planning
 
 ## Current status
 
-Phase 1, Phase 2, Phase 3, Phase 4, and Phase 5 are implemented:
+Phase 1, Phase 2, Phase 3, Phase 4, Phase 5, and Phase 6 are implemented:
 - Core tables and indexes are defined in `/Users/santi/Documents/projects/nutriplan/convex/schema.ts`.
 - Idempotent upserts exist for dishes, ingredients, rules, and imports.
 - Dish-to-ingredient links are deduplicated by composite index (`dishId`, `ingredientId`).
@@ -13,6 +13,7 @@ Phase 1, Phase 2, Phase 3, Phase 4, and Phase 5 are implemented:
 - `cli/bootstrap.ts` is available for dish-to-ingredients/macros enrichment from LLM output.
 - `cli/generate.ts` is available for weekly plan generation from mapped dishes and active rules.
 - `cli/shopping.ts` is available for shopping list aggregation from the active weekly plan.
+- `cli/list.ts` is available for inspection and health checks (`dishes`, `plans`, `rules`, `ingredients`, `stats`).
 
 ## Requirements
 
@@ -47,6 +48,7 @@ Configure `.env.local` (see `.env.example`) with:
 - `pnpm cli:bootstrap -- [flags]`: enrich dishes with ingredients and macros.
 - `pnpm cli:generate -- [flags]`: generate and persist active weekly plan.
 - `pnpm cli:shopping -- [flags]`: aggregate shopping list from active plan.
+- `pnpm cli:list -- <resource> [flags]`: inspect DB entities and health metrics.
 
 ## Phase 2 ingest usage
 
@@ -130,6 +132,23 @@ Supported flags:
 - `--copy` copy exported list to clipboard (`pbcopy` on macOS, `clip` on Windows, `xclip` on Linux when available).
 - `--round grams=5,ml=10` configure rounding steps before unit conversion.
 
+## Phase 6 list usage
+
+Examples:
+
+```bash
+pnpm cli:list -- dishes
+pnpm cli:list -- dishes --unmapped
+pnpm cli:list -- plans
+pnpm cli:list -- rules
+pnpm cli:list -- ingredients
+pnpm cli:list -- stats
+```
+
+Supported flags:
+- `--limit N` limit returned rows for `dishes|plans|rules|ingredients` (default 20).
+- `--unmapped` only valid for `dishes`; shows dishes without ingredient mappings.
+
 ## Phase 1 verification
 
 Run:
@@ -148,3 +167,4 @@ Tests include explicit checks for:
 - bootstrap payload schema validation (units/categories/macros contract)
 - weekly plan generation completeness + hard-rule filtering behavior
 - shopping aggregation correctness (sum, rounding, unit conversion, missing-mapping detection)
+- list command parsing for resource/flags validation

@@ -39,6 +39,12 @@ export type ShoppingCliArgs = {
   roundMl: number;
 };
 
+export type ListCliArgs = {
+  resource: "dishes" | "plans" | "rules" | "ingredients" | "stats";
+  unmapped: boolean;
+  limit: number;
+};
+
 export function parseIngestArgs(argv: string[]): IngestCliArgs {
   const parsed: IngestCliArgs = {
     imagePath: "",
@@ -351,6 +357,63 @@ export function parseShoppingArgs(argv: string[]): ShoppingCliArgs {
         }
         throw new Error(`Unexpected positional arg: ${token}`);
     }
+  }
+
+  return parsed;
+}
+
+export function parseListArgs(argv: string[]): ListCliArgs {
+  if (argv.length === 0) {
+    throw new Error(
+      "Usage: pnpm cli:list -- <dishes|plans|rules|ingredients|stats> [--unmapped] [--limit N]",
+    );
+  }
+
+  const [resourceRaw, ...rest] = argv;
+  if (
+    !["dishes", "plans", "rules", "ingredients", "stats"].includes(resourceRaw)
+  ) {
+    throw new Error(
+      `Unknown list resource: ${resourceRaw}. Expected dishes|plans|rules|ingredients|stats`,
+    );
+  }
+
+  const parsed: ListCliArgs = {
+    resource: resourceRaw as ListCliArgs["resource"],
+    unmapped: false,
+    limit: 20,
+  };
+
+  for (let i = 0; i < rest.length; i += 1) {
+    const token = rest[i];
+    const [flag, inlineValue] = token.split("=", 2);
+
+    switch (flag) {
+      case "--unmapped":
+        parsed.unmapped = true;
+        break;
+      case "--limit": {
+        const value = inlineValue ?? rest[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --limit");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        const parsedNumber = Number.parseInt(value, 10);
+        if (!Number.isFinite(parsedNumber) || parsedNumber <= 0) {
+          throw new Error("--limit must be a positive integer");
+        }
+        parsed.limit = parsedNumber;
+        break;
+      }
+      default:
+        throw new Error(`Unknown flag: ${flag}`);
+    }
+  }
+
+  if (parsed.unmapped && parsed.resource !== "dishes") {
+    throw new Error("--unmapped is only valid for the dishes resource");
   }
 
   return parsed;
