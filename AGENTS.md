@@ -112,6 +112,8 @@ If no browser tools are available, note in your progress report that manual brow
 
 - Convex index definitions are not uniqueness constraints by themselves; enforce uniqueness with upsert mutations using `withIndex(...).unique()`.
 - For join tables like `dishIngredients`, use a composite index (`dishId`, `ingredientId`) and patch existing rows instead of inserting duplicates.
-- Keep `convex/_generated/server.ts` and `convex/_generated/dataModel.ts` aligned with `convex/schema.ts` when codegen cannot be run in non-interactive environments.
+- Keep Convex generated files under `convex/_generated/` in sync with `convex/schema.ts` and exclude that folder from Biome checks.
 - For ingest re-runs, make plan writes idempotent with `dietPlans:upsertBySource` plus `dietPlanEntries:replaceForPlan`.
 - Treat OCR/LLM outputs as untrusted: validate strict JSON with Zod and retry before any DB mutation.
+- For bootstrap runs, persist macros at dish level and use `ingredients:upsert` + `dishIngredients:upsert` to avoid duplicate ingredients or duplicate dish-ingredient links.
+- Enforce a closed category/unit vocabulary in bootstrap schema so shopping aggregation stays consistent (`g|ml|unidad`).

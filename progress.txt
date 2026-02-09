@@ -8,6 +8,7 @@ Started: 2026-02-09
 - For relation tables, prefer a composite index and upsert semantics to guarantee idempotent linking.
 - Ingest re-runs should upsert plans by source and replace plan entries atomically to avoid duplicate weekly rows.
 - Validate LLM output with strict schema + retries before writing any records.
+- Bootstrap ingredient payloads must use a closed vocabulary for units (`g|ml|unidad`) and categories to keep downstream shopping logic predictable.
 
 ## Key Files
 - db/schema.ts
@@ -76,4 +77,35 @@ Started: 2026-02-09
   - For re-ingestion safety, keep `imports` keyed by `importKey` and keep plan writes idempotent via source-based upsert + entry replacement.
   - Use strict LLM JSON contracts with schema validation and retries; never write partially validated model output.
   - Keep `--dry-run` path operational without DB writes, but require `CONVEX_URL` for real persistence.
+---
+
+## [2026-02-09 19:26 CET] - [Phase 3 Bootstrap CLI]
+- Implemented `cli/bootstrap.ts` to enrich dishes with ingredients and total macros from LLM output, including retries, optional inline edit (`--edit`), and `--unmapped` targeting.
+- Extended Convex data layer for bootstrap workflows: dishes can now store `totalMacros`, list unmapped dishes, and patch macros by dish id.
+- Added strict bootstrap schema validation (closed units/categories, positive quantities, non-negative macro totals) and tests.
+- Files changed:
+  - package.json
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+  - biome.json
+  - convex/schema.ts
+  - convex/lib/validators.ts
+  - convex/dishes.ts
+  - cli/bootstrap.ts
+  - cli/utils/io.ts
+  - cli/utils/convex.ts
+  - cli/utils/bootstrapSchemas.ts
+  - cli/utils/bootstrapSchemas.test.ts
+  - prompts/bootstrap-dish.txt
+  - convex/_generated/api.js
+  - convex/_generated/api.d.ts
+  - convex/_generated/dataModel.d.ts
+  - convex/_generated/server.js
+  - convex/_generated/server.d.ts
+- **Learnings for future iterations:**
+  - Bootstrap should default to `--unmapped` dishes to minimize LLM calls and avoid reprocessing already linked dishes.
+  - Keep dish-level macro totals in `dishes.totalMacros` so future plan generation can score nutritional targets without recomputing per run.
+  - Convex-generated files can change format and include broad types; keep them out of Biome lint scope to avoid noisy false positives.
 ---

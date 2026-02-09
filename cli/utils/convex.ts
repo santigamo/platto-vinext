@@ -30,13 +30,68 @@ export const convexFunctions = {
     getBySlug: makeFunctionReference<
       "query",
       { slug: string },
-      { _id: string; slug: string } | null
+      { _id: string; nameOriginal: string; slug: string } | null
     >("dishes:getBySlug"),
+    list: makeFunctionReference<
+      "query",
+      { limit?: number },
+      Array<{ _id: string; nameOriginal: string; slug: string }>
+    >("dishes:list"),
+    listUnmapped: makeFunctionReference<
+      "query",
+      { limit?: number },
+      Array<{ _id: string; nameOriginal: string; slug: string }>
+    >("dishes:listUnmapped"),
     upsert: makeFunctionReference<
       "mutation",
-      { nameOriginal: string; slug?: string },
+      {
+        nameOriginal: string;
+        slug?: string;
+        totalMacros?: {
+          calories: number;
+          protein: number;
+          carbs: number;
+          fat: number;
+        };
+      },
       { dishId: string; slug: string; created: boolean }
     >("dishes:upsert"),
+    setTotalMacros: makeFunctionReference<
+      "mutation",
+      {
+        dishId: string;
+        totalMacros: {
+          calories: number;
+          protein: number;
+          carbs: number;
+          fat: number;
+        };
+      },
+      { dishId: string }
+    >("dishes:setTotalMacros"),
+  },
+  ingredients: {
+    upsert: makeFunctionReference<
+      "mutation",
+      {
+        name: string;
+        slug?: string;
+        category: string;
+      },
+      { ingredientId: string; slug: string; created: boolean }
+    >("ingredients:upsert"),
+  },
+  dishIngredients: {
+    upsert: makeFunctionReference<
+      "mutation",
+      {
+        dishId: string;
+        ingredientId: string;
+        quantity: number;
+        unit: "g" | "ml" | "unidad";
+      },
+      { relationId: string; created: boolean }
+    >("dishIngredients:upsert"),
   },
   rules: {
     getByNormalized: makeFunctionReference<

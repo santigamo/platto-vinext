@@ -11,6 +11,15 @@ export type IngestCliArgs = {
   maxRetries: number;
 };
 
+export type BootstrapCliArgs = {
+  dish?: string;
+  unmapped: boolean;
+  max?: number;
+  yes: boolean;
+  edit: boolean;
+  maxRetries: number;
+};
+
 export function parseIngestArgs(argv: string[]): IngestCliArgs {
   const parsed: IngestCliArgs = {
     imagePath: "",
@@ -88,10 +97,90 @@ export function parseIngestArgs(argv: string[]): IngestCliArgs {
 }
 
 export async function askForConfirmation(prompt: string): Promise<boolean> {
+  const answer = await promptText(`${prompt} [y/N]: `);
+  return ["y", "yes", "s", "si"].includes(answer.trim().toLowerCase());
+}
+
+export function parseBootstrapArgs(argv: string[]): BootstrapCliArgs {
+  const parsed: BootstrapCliArgs = {
+    dish: undefined,
+    unmapped: true,
+    max: undefined,
+    yes: false,
+    edit: false,
+    maxRetries: 2,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    const [flag, inlineValue] = token.split("=", 2);
+
+    switch (flag) {
+      case "--dish": {
+        const value = inlineValue ?? argv[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --dish");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        parsed.dish = value;
+        break;
+      }
+      case "--unmapped":
+        parsed.unmapped = true;
+        break;
+      case "--max": {
+        const value = inlineValue ?? argv[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --max");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        const parsedNumber = Number.parseInt(value, 10);
+        if (!Number.isFinite(parsedNumber) || parsedNumber <= 0) {
+          throw new Error("--max must be a positive integer");
+        }
+        parsed.max = parsedNumber;
+        break;
+      }
+      case "--yes":
+        parsed.yes = true;
+        break;
+      case "--edit":
+        parsed.edit = true;
+        break;
+      case "--max-retries": {
+        const value = inlineValue ?? argv[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --max-retries");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        const parsedNumber = Number.parseInt(value, 10);
+        if (!Number.isFinite(parsedNumber) || parsedNumber < 0) {
+          throw new Error("--max-retries must be a non-negative integer");
+        }
+        parsed.maxRetries = parsedNumber;
+        break;
+      }
+      default:
+        if (token.startsWith("--")) {
+          throw new Error(`Unknown flag: ${flag}`);
+        }
+        throw new Error(`Unexpected positional arg: ${token}`);
+    }
+  }
+
+  return parsed;
+}
+
+export async function promptText(prompt: string): Promise<string> {
   const rl = createInterface({ input, output });
   try {
-    const answer = await rl.question(`${prompt} [y/N]: `);
-    return ["y", "yes", "s", "si"].includes(answer.trim().toLowerCase());
+    return await rl.question(prompt);
   } finally {
     rl.close();
   }

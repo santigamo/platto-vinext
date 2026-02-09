@@ -12,3 +12,10 @@ export const macrosPer100Validator = v.object({
   carbs: v.number(),
   fat: v.number(),
 });
+
+export const totalMacrosValidator = v.object({
+  calories: v.number(),
+  protein: v.number(),
+  carbs: v.number(),
+  fat: v.number(),
+});
