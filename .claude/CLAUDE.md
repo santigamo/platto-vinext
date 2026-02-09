@@ -123,3 +123,5 @@ If no browser tools are available, note in your progress report that manual brow
 - Aggregate shopping totals by `ingredientSlug + unit`, then apply rounding and only then convert thresholds (`g->kg`, `ml->L`).
 - Expose read-side Convex queries for each CLI inspection resource (`list`/`listRecent`) so `cli/list` can stay thin and avoid ad-hoc table scans in the CLI.
 - Keep `cli/list stats` deterministic: compute mapped percentage from total dishes minus unmapped dishes and include recent imports status for quick health checks.
+- Shared LLM JSON parsing (`parseJsonObject`) lives in `cli/utils/json.ts`; do not duplicate in individual CLI scripts.
+- Persist generation parameters (e.g. `people`) in the `dietPlans` record so downstream scripts (`shopping`) can default from plan context instead of requiring the user to re-specify.

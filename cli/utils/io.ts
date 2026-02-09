@@ -32,7 +32,7 @@ export type GenerateCliArgs = {
 };
 
 export type ShoppingCliArgs = {
-  people: number;
+  peopleOverride: number | undefined;
   export: boolean;
   copy: boolean;
   roundGrams: number;
@@ -293,7 +293,7 @@ export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
 
 export function parseShoppingArgs(argv: string[]): ShoppingCliArgs {
   const parsed: ShoppingCliArgs = {
-    people: 1,
+    peopleOverride: undefined,
     export: false,
     copy: false,
     roundGrams: 5,
@@ -321,7 +321,7 @@ export function parseShoppingArgs(argv: string[]): ShoppingCliArgs {
         if (!Number.isFinite(value) || value <= 0 || value > 20) {
           throw new Error("--people must be an integer between 1 and 20");
         }
-        parsed.people = value;
+        parsed.peopleOverride = value;
         break;
       }
       case "--export":

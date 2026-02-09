@@ -5,7 +5,7 @@ import { parseShoppingArgs } from "./io";
 describe("parseShoppingArgs", () => {
   it("uses defaults", () => {
     const args = parseShoppingArgs([]);
-    expect(args.people).toBe(1);
+    expect(args.peopleOverride).toBeUndefined();
     expect(args.roundGrams).toBe(5);
     expect(args.roundMl).toBe(10);
     expect(args.export).toBe(false);
@@ -22,7 +22,7 @@ describe("parseShoppingArgs", () => {
       "grams=10,ml=25",
     ]);
 
-    expect(args.people).toBe(2);
+    expect(args.peopleOverride).toBe(2);
     expect(args.export).toBe(true);
     expect(args.copy).toBe(true);
     expect(args.roundGrams).toBe(10);

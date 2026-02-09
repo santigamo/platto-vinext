@@ -39,6 +39,7 @@ export const create = mutation({
     startDateISO: v.string(),
     tz: v.string(),
     source: v.string(),
+    people: v.optional(v.number()),
     active: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -58,6 +59,7 @@ export const create = mutation({
       startDateISO: args.startDateISO,
       tz: args.tz,
       source: args.source,
+      people: args.people,
       active,
       createdAt: Date.now(),
     });
@@ -71,6 +73,7 @@ export const upsertBySource = mutation({
     startDateISO: v.string(),
     tz: v.string(),
     source: v.string(),
+    people: v.optional(v.number()),
     active: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -96,6 +99,7 @@ export const upsertBySource = mutation({
       await ctx.db.patch(existing._id, {
         startDateISO: args.startDateISO,
         tz: args.tz,
+        people: args.people,
         active,
       });
       return { planId: existing._id, created: false };
@@ -105,6 +109,7 @@ export const upsertBySource = mutation({
       startDateISO: args.startDateISO,
       tz: args.tz,
       source: args.source,
+      people: args.people,
       active,
       createdAt: Date.now(),
     });

@@ -44,6 +44,7 @@ export default defineSchema({
     startDateISO: v.string(),
     tz: v.string(),
     source: v.string(),
+    people: v.optional(v.number()),
     active: v.boolean(),
     createdAt: v.number(),
   })

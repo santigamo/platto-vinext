@@ -193,6 +193,7 @@ export const convexFunctions = {
         startDateISO: string;
         tz: string;
         source: string;
+        people?: number;
         active: boolean;
         createdAt: number;
       }>
@@ -205,6 +206,7 @@ export const convexFunctions = {
         startDateISO: string;
         tz: string;
         source: string;
+        people?: number;
         active: boolean;
       } | null
     >("dietPlans:getActive"),
@@ -214,13 +216,14 @@ export const convexFunctions = {
         startDateISO: string;
         tz: string;
         source: string;
+        people?: number;
         active?: boolean;
       },
       { planId: string }
     >("dietPlans:create"),
     upsertBySource: makeFunctionReference<
       "mutation",
-      { startDateISO: string; tz: string; source: string; active?: boolean },
+      { startDateISO: string; tz: string; source: string; people?: number; active?: boolean },
       { planId: string; created: boolean }
     >("dietPlans:upsertBySource"),
   },

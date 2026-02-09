@@ -12,6 +12,8 @@ Started: 2026-02-09
 - Before persisting generated plans, validate full day/meal coverage and keep plan creation atomic (`dietPlans.create` + `dietPlanEntries.replaceForPlan`).
 - Shopping aggregation should sum by `ingredientSlug + unit`, round by configured steps, then convert large quantities (`g->kg`, `ml->L`).
 - CLI inspection flows should rely on dedicated Convex `list`/`listRecent` queries to keep stats consistent and avoid duplicated DB logic.
+- Shared LLM output parsing lives in `cli/utils/json.ts`; do not duplicate `parseJsonObject` in individual CLI scripts.
+- Generation parameters (e.g. `people`) are persisted in `dietPlans` so downstream commands can default from plan context.
 
 ## Key Files
 - db/schema.ts
@@ -185,4 +187,25 @@ Started: 2026-02-09
   - Keep list commands as read-only orchestration; push reusable retrieval/sorting logic into Convex queries.
   - `stats` should always include recent import statuses to quickly detect ingest regressions.
   - Validate list flags strictly (e.g., `--unmapped` only for dishes) to prevent ambiguous operator output.
+---
+
+## [2026-02-09 20:05 CET] - [Post-plan improvements]
+- Extracted duplicated `parseJsonObject` from `cli/ingest.ts` and `cli/bootstrap.ts` into shared `cli/utils/json.ts`.
+- Added `people` field (optional) to `dietPlans` schema, `create`, and `upsertBySource` mutations so `--people` persists with the plan.
+- Updated `cli/shopping.ts` to read `people` from the active plan as default, overridable with `--people` flag (`peopleOverride`).
+- Files changed:
+  - convex/schema.ts
+  - convex/dietPlans.ts
+  - cli/ingest.ts
+  - cli/bootstrap.ts
+  - cli/shopping.ts
+  - cli/utils/convex.ts
+  - cli/utils/io.ts
+  - cli/utils/io.shopping.test.ts
+  - cli/utils/json.ts (new)
+  - cli/generate.ts
+  - progress.txt
+- **Learnings for future iterations:**
+  - Keep shared LLM output parsing in a single utility to avoid drift between ingest and bootstrap paths.
+  - Persist generation parameters (like `people`) in the plan record so downstream scripts can default from plan context.
 ---

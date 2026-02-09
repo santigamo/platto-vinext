@@ -13,6 +13,7 @@ import {
   flattenPlanEntries,
 } from "./utils/ingestTransform";
 import { askForConfirmation, parseIngestArgs } from "./utils/io";
+import { parseJsonObject } from "./utils/json";
 import { runLlm } from "./utils/llm";
 import { runOcr } from "./utils/ocr";
 import { loadPrompt } from "./utils/prompts";
@@ -189,24 +190,6 @@ async function parseDietWithRetries(params: {
   throw new Error(
     `LLM output validation failed after ${attempts} attempts: ${lastError}\nLast model output: ${lastModelOutput}`,
   );
-}
-
-function parseJsonObject(rawModelOutput: string): unknown {
-  const trimmed = rawModelOutput.trim();
-  const codeBlockMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-  const candidate = codeBlockMatch?.[1]?.trim() ?? trimmed;
-
-  try {
-    return JSON.parse(candidate);
-  } catch {
-    const firstBrace = candidate.indexOf("{");
-    const lastBrace = candidate.lastIndexOf("}");
-    if (firstBrace < 0 || lastBrace <= firstBrace) {
-      throw new Error("No JSON object found in model output.");
-    }
-    const nestedCandidate = candidate.slice(firstBrace, lastBrace + 1);
-    return JSON.parse(nestedCandidate);
-  }
 }
 
 async function buildPreview(

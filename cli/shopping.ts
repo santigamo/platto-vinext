@@ -23,6 +23,8 @@ async function main() {
     );
   }
 
+  const people = args.peopleOverride ?? activePlan.people ?? 1;
+
   const entries = await convex.query(
     convexFunctions.dietPlanEntries.listByPlan,
     {
@@ -73,7 +75,7 @@ async function main() {
 
   const aggregation = buildShoppingAggregation({
     dishes: dishRows,
-    people: args.people,
+    people,
     roundGrams: args.roundGrams,
     roundMl: args.roundMl,
   });
@@ -104,7 +106,7 @@ async function main() {
 
   const text = formatShoppingListText({
     items: aggregation.items,
-    people: args.people,
+    people,
     planStartDateISO: activePlan.startDateISO,
   });
 

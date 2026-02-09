@@ -8,6 +8,7 @@ import {
 import { convexFunctions, createConvexClient } from "./utils/convex";
 import { loadEnv, requireEnv } from "./utils/env";
 import { askForConfirmation, parseBootstrapArgs, promptText } from "./utils/io";
+import { parseJsonObject } from "./utils/json";
 import { runLlm } from "./utils/llm";
 import { loadPrompt } from "./utils/prompts";
 
@@ -198,23 +199,6 @@ async function persistDishBootstrap(
     dishId: dish._id,
     totalMacros: payload.totalMacros,
   });
-}
-
-function parseJsonObject(rawModelOutput: string): unknown {
-  const trimmed = rawModelOutput.trim();
-  const codeBlockMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
-  const candidate = codeBlockMatch?.[1]?.trim() ?? trimmed;
-
-  try {
-    return JSON.parse(candidate);
-  } catch {
-    const firstBrace = candidate.indexOf("{");
-    const lastBrace = candidate.lastIndexOf("}");
-    if (firstBrace < 0 || lastBrace <= firstBrace) {
-      throw new Error("No JSON object found in model output.");
-    }
-    return JSON.parse(candidate.slice(firstBrace, lastBrace + 1));
-  }
 }
 
 main().catch((error) => {

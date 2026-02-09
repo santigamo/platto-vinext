@@ -78,6 +78,7 @@ async function main() {
     startDateISO: args.weekStart,
     tz: env.NUTRIPLAN_TZ,
     source,
+    people: args.people,
     active: true,
   });
 
