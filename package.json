@@ -8,6 +8,7 @@
     "start": "next start",
     "convex:dev": "convex dev",
     "convex:codegen": "convex codegen --typecheck disable",
+    "cli:ingest": "tsx cli/ingest.ts",
     "lint": "biome check",
     "format": "biome format --write",
     "typecheck": "tsc --noEmit",

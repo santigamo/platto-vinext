@@ -12,6 +12,16 @@ export const getActive = query({
   },
 });
 
+export const getBySource = query({
+  args: { source: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("dietPlans")
+      .withIndex("by_source", (q) => q.eq("source", args.source))
+      .unique();
+  },
+});
+
 export const create = mutation({
   args: {
     startDateISO: v.string(),
@@ -41,5 +51,52 @@ export const create = mutation({
     });
 
     return { planId };
+  },
+});
+
+export const upsertBySource = mutation({
+  args: {
+    startDateISO: v.string(),
+    tz: v.string(),
+    source: v.string(),
+    active: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("dietPlans")
+      .withIndex("by_source", (q) => q.eq("source", args.source))
+      .unique();
+
+    const active = args.active ?? true;
+    if (active) {
+      const existingActive = await ctx.db
+        .query("dietPlans")
+        .withIndex("by_active", (q) => q.eq("active", true))
+        .collect();
+      for (const plan of existingActive) {
+        if (plan._id !== existing?._id) {
+          await ctx.db.patch(plan._id, { active: false });
+        }
+      }
+    }
+
+    if (existing) {
+      await ctx.db.patch(existing._id, {
+        startDateISO: args.startDateISO,
+        tz: args.tz,
+        active,
+      });
+      return { planId: existing._id, created: false };
+    }
+
+    const planId = await ctx.db.insert("dietPlans", {
+      startDateISO: args.startDateISO,
+      tz: args.tz,
+      source: args.source,
+      active,
+      createdAt: Date.now(),
+    });
+
+    return { planId, created: true };
   },
 });

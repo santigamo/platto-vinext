@@ -13,6 +13,16 @@ export const listActive = query({
   },
 });
 
+export const getByNormalized = query({
+  args: { normalized: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.db
+      .query("rules")
+      .withIndex("by_normalized", (q) => q.eq("normalized", args.normalized))
+      .unique();
+  },
+});
+
 export const upsert = mutation({
   args: {
     text: v.string(),

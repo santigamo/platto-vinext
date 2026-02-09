@@ -1,0 +1,387 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+import type { ConvexHttpClient } from "convex/browser";
+
+import { toSlug } from "../convex/lib/normalize";
+import { convexFunctions, createConvexClient } from "./utils/convex";
+import { loadEnv, requireEnv } from "./utils/env";
+import { buildImportKey } from "./utils/hash";
+import {
+  extractUniqueDishNames,
+  extractUniqueRules,
+  flattenPlanEntries,
+} from "./utils/ingestTransform";
+import { askForConfirmation, parseIngestArgs } from "./utils/io";
+import { runLlm } from "./utils/llm";
+import { runOcr } from "./utils/ocr";
+import { loadPrompt } from "./utils/prompts";
+import { type ParsedDiet, parsedDietSchema } from "./utils/schemas";
+
+type ParseDietResult = {
+  parsedDiet: ParsedDiet;
+  rawModelOutput: string;
+};
+
+async function main() {
+  const args = parseIngestArgs(process.argv.slice(2));
+  const env = loadEnv();
+  const imagePath = path.resolve(args.imagePath);
+
+  await assertFileExists(imagePath);
+
+  const prompt = await loadPrompt("parse-diet-image.txt");
+  const importKey = await buildImportKey({
+    imagePath,
+    ocrProvider: env.OCR_PROVIDER,
+    promptVersion: args.promptVersion,
+  });
+
+  const convex = buildConvexClient(env.CONVEX_URL, args.dryRun);
+  const existingImport = convex
+    ? await convex.query(convexFunctions.imports.getByImportKey, { importKey })
+    : null;
+
+  if (existingImport && !args.force) {
+    console.log(
+      `Import already exists for key ${importKey} with status "${existingImport.status}". Use --force to re-ingest.`,
+    );
+    return;
+  }
+
+  const ocrText = await runOcr({
+    provider: env.OCR_PROVIDER,
+    apiKey: requireEnv(env.MISTRAL_API_KEY, "MISTRAL_API_KEY"),
+    model: env.MISTRAL_OCR_MODEL,
+    endpoint: env.MISTRAL_OCR_BASE_URL,
+    imagePath,
+  });
+
+  const parseResult = await parseDietWithRetries({
+    ocrText,
+    prompt,
+    retries: args.maxRetries,
+    provider: env.LLM_PROVIDER,
+    apiKey: requireEnv(env.AI_GATEWAY_API_KEY, "AI_GATEWAY_API_KEY"),
+    model: env.LLM_MODEL,
+    baseUrl: env.AI_GATEWAY_BASE_URL,
+  });
+
+  const uniqueDishes = extractUniqueDishNames(parseResult.parsedDiet).map(
+    (dishName) => ({
+      nameOriginal: dishName,
+      slug: toSlug(dishName),
+    }),
+  );
+  const uniqueRules = extractUniqueRules(parseResult.parsedDiet.rules);
+
+  const preview = convex
+    ? await buildPreview(convex, uniqueDishes, uniqueRules)
+    : null;
+  printPreview({
+    importKey,
+    dryRun: args.dryRun,
+    uniqueDishes,
+    uniqueRules,
+    parsedDiet: parseResult.parsedDiet,
+    preview,
+  });
+
+  if (args.dryRun) {
+    console.log("Dry-run complete. No DB changes were applied.");
+    return;
+  }
+
+  if (!convex) {
+    throw new Error("CONVEX_URL is required when --dry-run is not used.");
+  }
+
+  if (!args.yes) {
+    const confirmed = await askForConfirmation(
+      "Apply ingestion and write to Convex now?",
+    );
+    if (!confirmed) {
+      console.log("Cancelled by user.");
+      return;
+    }
+  }
+
+  await persistIngestion({
+    convex,
+    imagePath,
+    importKey,
+    provider: env.OCR_PROVIDER,
+    promptVersion: args.promptVersion,
+    parsedDiet: parseResult.parsedDiet,
+    uniqueDishes,
+    uniqueRules,
+    storeRaw: args.storeRaw,
+    rawOcrText: ocrText,
+    rawModelOutput: parseResult.rawModelOutput,
+    tz: env.NUTRIPLAN_TZ,
+  });
+
+  console.log("Ingest complete.");
+}
+
+function buildConvexClient(
+  convexUrl: string | undefined,
+  dryRun: boolean,
+): ConvexHttpClient | null {
+  if (!convexUrl) {
+    if (dryRun) {
+      console.log("CONVEX_URL is not set. Running dry-run without DB checks.");
+      return null;
+    }
+    throw new Error("CONVEX_URL is required for non dry-run execution.");
+  }
+  return createConvexClient(convexUrl);
+}
+
+async function parseDietWithRetries(params: {
+  ocrText: string;
+  prompt: string;
+  retries: number;
+  provider: string;
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+}): Promise<ParseDietResult> {
+  let lastError = "none";
+  let lastModelOutput = "";
+  const attempts = params.retries + 1;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const userPrompt = [
+      "OCR text:",
+      params.ocrText,
+      "",
+      "Return ONLY the required JSON object. No markdown.",
+      attempt > 1 ? `Previous validation error: ${lastError}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const rawModelOutput = await runLlm({
+      provider: params.provider,
+      apiKey: params.apiKey,
+      model: params.model,
+      baseUrl: params.baseUrl,
+      systemPrompt: params.prompt,
+      userPrompt,
+    });
+    lastModelOutput = rawModelOutput;
+
+    try {
+      const parsedJson = parseJsonObject(rawModelOutput);
+      const parsedDiet = parsedDietSchema.parse(parsedJson);
+      return { parsedDiet, rawModelOutput };
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      if (attempt === attempts) {
+        throw new Error(
+          `LLM output validation failed after ${attempts} attempts: ${lastError}`,
+        );
+      }
+    }
+  }
+
+  throw new Error(
+    `LLM output validation failed after ${attempts} attempts: ${lastError}\nLast model output: ${lastModelOutput}`,
+  );
+}
+
+function parseJsonObject(rawModelOutput: string): unknown {
+  const trimmed = rawModelOutput.trim();
+  const codeBlockMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  const candidate = codeBlockMatch?.[1]?.trim() ?? trimmed;
+
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    const firstBrace = candidate.indexOf("{");
+    const lastBrace = candidate.lastIndexOf("}");
+    if (firstBrace < 0 || lastBrace <= firstBrace) {
+      throw new Error("No JSON object found in model output.");
+    }
+    const nestedCandidate = candidate.slice(firstBrace, lastBrace + 1);
+    return JSON.parse(nestedCandidate);
+  }
+}
+
+async function buildPreview(
+  convex: ConvexHttpClient,
+  uniqueDishes: Array<{ nameOriginal: string; slug: string }>,
+  uniqueRules: Array<{ text: string; normalized: string }>,
+): Promise<{
+  existingDishCount: number;
+  existingRuleCount: number;
+}> {
+  let existingDishCount = 0;
+  for (const dish of uniqueDishes) {
+    const existing = await convex.query(convexFunctions.dishes.getBySlug, {
+      slug: dish.slug,
+    });
+    if (existing) {
+      existingDishCount += 1;
+    }
+  }
+
+  let existingRuleCount = 0;
+  for (const rule of uniqueRules) {
+    const existing = await convex.query(convexFunctions.rules.getByNormalized, {
+      normalized: rule.normalized,
+    });
+    if (existing) {
+      existingRuleCount += 1;
+    }
+  }
+
+  return { existingDishCount, existingRuleCount };
+}
+
+function printPreview(params: {
+  importKey: string;
+  dryRun: boolean;
+  uniqueDishes: Array<{ nameOriginal: string; slug: string }>;
+  uniqueRules: Array<{ text: string; normalized: string }>;
+  parsedDiet: ParsedDiet;
+  preview: { existingDishCount: number; existingRuleCount: number } | null;
+}) {
+  const totalDayGroups = params.parsedDiet.dayGroups.length;
+  const totalEntries = flattenPlanEntries(params.parsedDiet).length;
+
+  console.log(`Import key: ${params.importKey}`);
+  console.log(`Mode: ${params.dryRun ? "dry-run" : "write"}`);
+  console.log(`Day groups: ${totalDayGroups}`);
+  console.log(`Plan entries: ${totalEntries}`);
+  console.log(`Unique dishes: ${params.uniqueDishes.length}`);
+  console.log(`Unique rules: ${params.uniqueRules.length}`);
+  if (params.preview) {
+    console.log(
+      `Existing dishes: ${params.preview.existingDishCount}; new dishes: ${params.uniqueDishes.length - params.preview.existingDishCount}`,
+    );
+    console.log(
+      `Existing rules: ${params.preview.existingRuleCount}; new rules: ${params.uniqueRules.length - params.preview.existingRuleCount}`,
+    );
+  }
+}
+
+async function persistIngestion(params: {
+  convex: ConvexHttpClient;
+  imagePath: string;
+  importKey: string;
+  provider: string;
+  promptVersion: string;
+  parsedDiet: ParsedDiet;
+  uniqueDishes: Array<{ nameOriginal: string; slug: string }>;
+  uniqueRules: Array<{ text: string; normalized: string }>;
+  storeRaw: boolean;
+  rawOcrText: string;
+  rawModelOutput: string;
+  tz: string;
+}) {
+  const importArgs = {
+    importKey: params.importKey,
+    filePath: params.imagePath,
+    provider: params.provider,
+    promptVersion: params.promptVersion,
+    rawOcrText: params.storeRaw ? params.rawOcrText : undefined,
+    rawModelOutput: params.storeRaw ? params.rawModelOutput : undefined,
+  };
+
+  await params.convex.mutation(convexFunctions.imports.upsert, {
+    ...importArgs,
+    status: "pending",
+  });
+
+  try {
+    for (const rule of params.uniqueRules) {
+      await params.convex.mutation(convexFunctions.rules.upsert, {
+        text: rule.text,
+        normalized: rule.normalized,
+        active: true,
+      });
+    }
+
+    const dishIdBySlug = new Map<string, string>();
+    for (const dish of params.uniqueDishes) {
+      const upsertedDish = await params.convex.mutation(
+        convexFunctions.dishes.upsert,
+        {
+          nameOriginal: dish.nameOriginal,
+          slug: dish.slug,
+        },
+      );
+      dishIdBySlug.set(dish.slug, upsertedDish.dishId);
+    }
+
+    const startDateISO = currentDateInTz(params.tz);
+    const source = `import:${params.importKey}`;
+    const upsertedPlan = await params.convex.mutation(
+      convexFunctions.dietPlans.upsertBySource,
+      {
+        startDateISO,
+        tz: params.tz,
+        source,
+        active: true,
+      },
+    );
+
+    const flattenedEntries = flattenPlanEntries(params.parsedDiet);
+    await params.convex.mutation(
+      convexFunctions.dietPlanEntries.replaceForPlan,
+      {
+        planId: upsertedPlan.planId,
+        entries: flattenedEntries.map((entry) => {
+          const dishId = dishIdBySlug.get(entry.dishSlug);
+          if (!dishId) {
+            throw new Error(
+              `Missing dish id for slug "${entry.dishSlug}" (${entry.dishName})`,
+            );
+          }
+          return {
+            dayIndex: entry.dayIndex,
+            mealType: entry.mealType,
+            dishId,
+          };
+        }),
+      },
+    );
+
+    await params.convex.mutation(convexFunctions.imports.upsert, {
+      ...importArgs,
+      status: "success",
+    });
+  } catch (error) {
+    await params.convex.mutation(convexFunctions.imports.upsert, {
+      ...importArgs,
+      status: "failed",
+    });
+    throw error;
+  }
+}
+
+function currentDateInTz(tz: string): string {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  return formatter.format(new Date());
+}
+
+async function assertFileExists(filePath: string) {
+  try {
+    await readFile(filePath);
+  } catch {
+    throw new Error(`Image file not found or unreadable: ${filePath}`);
+  }
+}
+
+main().catch((error) => {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`ingest failed: ${message}`);
+  process.exitCode = 1;
+});

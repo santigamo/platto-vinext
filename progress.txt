@@ -6,6 +6,8 @@ Started: 2026-02-09
 - Types: Export from actions.ts
 - Convex uniqueness must be implemented as indexed upsert logic (`withIndex(...).unique()` + patch/insert).
 - For relation tables, prefer a composite index and upsert semantics to guarantee idempotent linking.
+- Ingest re-runs should upsert plans by source and replace plan entries atomically to avoid duplicate weekly rows.
+- Validate LLM output with strict schema + retries before writing any records.
 
 ## Key Files
 - db/schema.ts
@@ -40,4 +42,38 @@ Started: 2026-02-09
   - Convex schema indexes support fast lookup but do not enforce uniqueness; explicit upsert mutations are required for idempotency.
   - Composite index `by_dish_ingredient` is the source of truth for deduplicating dish-to-ingredient links.
   - In non-interactive environments, maintain local `_generated` wrappers manually and keep them aligned with `convex/schema.ts`.
+---
+
+## [2026-02-09 18:59 CET] - [Phase 2 Ingest CLI]
+- Implemented `cli/ingest.ts` to process a diet image end-to-end: import key hashing, duplicate import guard, OCR call, LLM parsing with retries, schema validation, preview, and Convex persistence.
+- Added provider adapters and reusable CLI utilities (`env`, `io`, `hash`, `prompts`, `ocr`, `llm`, transform helpers) plus strict prompt contract in `prompts/parse-diet-image.txt`.
+- Extended Convex backend for phase-2 idempotency: plan upsert by source, entry replacement for a plan, optional raw OCR/LLM import payload storage, and normalized rule lookup query.
+- Added tests for ingest schema and plan-entry transformation logic.
+- Files changed:
+  - package.json
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - convex/schema.ts
+  - convex/rules.ts
+  - convex/imports.ts
+  - convex/dietPlans.ts
+  - convex/dietPlanEntries.ts
+  - cli/ingest.ts
+  - cli/utils/convex.ts
+  - cli/utils/env.ts
+  - cli/utils/hash.ts
+  - cli/utils/io.ts
+  - cli/utils/llm.ts
+  - cli/utils/ocr.ts
+  - cli/utils/prompts.ts
+  - cli/utils/schemas.ts
+  - cli/utils/schemas.test.ts
+  - cli/utils/ingestTransform.ts
+  - cli/utils/ingestTransform.test.ts
+  - prompts/parse-diet-image.txt
+- **Learnings for future iterations:**
+  - For re-ingestion safety, keep `imports` keyed by `importKey` and keep plan writes idempotent via source-based upsert + entry replacement.
+  - Use strict LLM JSON contracts with schema validation and retries; never write partially validated model output.
+  - Keep `--dry-run` path operational without DB writes, but require `CONVEX_URL` for real persistence.
 ---

@@ -113,3 +113,5 @@ If no browser tools are available, note in your progress report that manual brow
 - Convex index definitions are not uniqueness constraints by themselves; enforce uniqueness with upsert mutations using `withIndex(...).unique()`.
 - For join tables like `dishIngredients`, use a composite index (`dishId`, `ingredientId`) and patch existing rows instead of inserting duplicates.
 - Keep `convex/_generated/server.ts` and `convex/_generated/dataModel.ts` aligned with `convex/schema.ts` when codegen cannot be run in non-interactive environments.
+- For ingest re-runs, make plan writes idempotent with `dietPlans:upsertBySource` plus `dietPlanEntries:replaceForPlan`.
+- Treat OCR/LLM outputs as untrusted: validate strict JSON with Zod and retry before any DB mutation.

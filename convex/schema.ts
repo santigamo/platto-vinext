@@ -41,7 +41,9 @@ export default defineSchema({
     source: v.string(),
     active: v.boolean(),
     createdAt: v.number(),
-  }).index("by_active", ["active"]),
+  })
+    .index("by_active", ["active"])
+    .index("by_source", ["source"]),
 
   dietPlanEntries: defineTable({
     planId: v.id("dietPlans"),
@@ -56,6 +58,8 @@ export default defineSchema({
     filePath: v.string(),
     provider: v.string(),
     promptVersion: v.string(),
+    rawOcrText: v.optional(v.string()),
+    rawModelOutput: v.optional(v.string()),
     status: v.union(
       v.literal("pending"),
       v.literal("success"),
