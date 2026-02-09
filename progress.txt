@@ -1,0 +1,43 @@
+# Progress Log
+Started: 2026-02-09
+
+## Codebase Patterns
+- Migrations: IF NOT EXISTS
+- Types: Export from actions.ts
+- Convex uniqueness must be implemented as indexed upsert logic (`withIndex(...).unique()` + patch/insert).
+- For relation tables, prefer a composite index and upsert semantics to guarantee idempotent linking.
+
+## Key Files
+- db/schema.ts
+- app/auth/actions.ts
+---
+,3
+
+## [2026-02-09 18:42 CET] - [Phase 1 Convex Data Model]
+- Implemented Convex Phase 1 schema + indexes and idempotent data mutations for dishes, ingredients, rules, imports, diet plans, and plan entries.
+- Added local typed Convex server/data-model wrappers under `convex/_generated/` so typed imports work without interactive Convex login.
+- Added mutation-level tests proving dish upsert and dish-ingredient relation upsert do not create duplicates.
+- Files changed:
+  - package.json
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - convex/schema.ts
+  - convex/dishes.ts
+  - convex/ingredients.ts
+  - convex/dishIngredients.ts
+  - convex/rules.ts
+  - convex/dietPlans.ts
+  - convex/dietPlanEntries.ts
+  - convex/imports.ts
+  - convex/lib/normalize.ts
+  - convex/lib/validators.ts
+  - convex/lib/normalize.test.ts
+  - convex/phase1.mutations.test.ts
+  - convex/_generated/dataModel.ts
+  - convex/_generated/server.ts
+- **Learnings for future iterations:**
+  - Convex schema indexes support fast lookup but do not enforce uniqueness; explicit upsert mutations are required for idempotency.
+  - Composite index `by_dish_ingredient` is the source of truth for deduplicating dish-to-ingredient links.
+  - In non-interactive environments, maintain local `_generated` wrappers manually and keep them aligned with `convex/schema.ts`.
+---

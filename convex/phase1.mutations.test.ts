@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+
+import { upsert as upsertDish } from "./dishes";
+import { upsert as upsertDishIngredient } from "./dishIngredients";
+
+type AnyDoc = { _id: string; [key: string]: unknown };
+type EqRange = { eq: (field: string, value: unknown) => EqRange };
+type MutationWithHandler<TArgs, TResult> = {
+  _handler: (ctx: { db: unknown }, args: TArgs) => Promise<TResult>;
+};
+
+function createFakeCtx(seed: Partial<Record<string, AnyDoc[]>> = {}) {
+  const tables: Record<string, AnyDoc[]> = {
+    dishes: [...(seed.dishes ?? [])],
+    dishIngredients: [...(seed.dishIngredients ?? [])],
+  };
+
+  const db = {
+    query(tableName: string) {
+      return {
+        withIndex(_indexName: string, builder?: (q: EqRange) => void) {
+          const filters: Array<{ field: string; value: unknown }> = [];
+          const range = {
+            eq(field: string, value: unknown) {
+              filters.push({ field, value });
+              return range;
+            },
+          };
+          if (builder) {
+            builder(range);
+          }
+
+          const findMatches = () =>
+            (tables[tableName] ?? []).filter((doc) =>
+              filters.every((f) => doc[f.field] === f.value),
+            );
+
+          return {
+            async unique() {
+              const matches = findMatches();
+              return matches.length > 0 ? matches[0] : null;
+            },
+            async first() {
+              const matches = findMatches();
+              return matches.length > 0 ? matches[0] : null;
+            },
+            async collect() {
+              return findMatches();
+            },
+          };
+        },
+      };
+    },
+    async insert(tableName: string, doc: Record<string, unknown>) {
+      const id = `${tableName}:${(tables[tableName] ?? []).length + 1}`;
+      const created = { _id: id, ...doc };
+      tables[tableName] = [...(tables[tableName] ?? []), created];
+      return id;
+    },
+    async patch(id: string, patchDoc: Record<string, unknown>) {
+      for (const [tableName, docs] of Object.entries(tables)) {
+        const idx = docs.findIndex((doc) => doc._id === id);
+        if (idx >= 0) {
+          const next = { ...docs[idx], ...patchDoc };
+          tables[tableName] = [
+            ...docs.slice(0, idx),
+            next,
+            ...docs.slice(idx + 1),
+          ];
+          return;
+        }
+      }
+    },
+  };
+
+  return {
+    ctx: { db },
+    getTable(tableName: string) {
+      return tables[tableName] ?? [];
+    },
+  };
+}
+
+describe("Phase 1 mutations", () => {
+  it("upserts dishes by slug without duplication", async () => {
+    const fake = createFakeCtx();
+    const handler = (
+      upsertDish as unknown as MutationWithHandler<
+        { nameOriginal: string; slug?: string },
+        { created: boolean }
+      >
+    )._handler;
+
+    const first = await handler(fake.ctx, {
+      nameOriginal: "Yogur natural con nueces",
+    });
+    const second = await handler(fake.ctx, {
+      nameOriginal: "Yogur natural con nueces",
+    });
+
+    expect(first.created).toBe(true);
+    expect(second.created).toBe(false);
+    expect(fake.getTable("dishes")).toHaveLength(1);
+  });
+
+  it("upserts dish-ingredient relations by composite key", async () => {
+    const fake = createFakeCtx();
+    const handler = (
+      upsertDishIngredient as unknown as MutationWithHandler<
+        {
+          dishId: string;
+          ingredientId: string;
+          quantity: number;
+          unit: "g" | "ml" | "unidad";
+        },
+        { created: boolean }
+      >
+    )._handler;
+
+    const first = await handler(fake.ctx, {
+      dishId: "dishes:1",
+      ingredientId: "ingredients:1",
+      quantity: 150,
+      unit: "g",
+    });
+    const second = await handler(fake.ctx, {
+      dishId: "dishes:1",
+      ingredientId: "ingredients:1",
+      quantity: 180,
+      unit: "g",
+    });
+
+    expect(first.created).toBe(true);
+    expect(second.created).toBe(false);
+    expect(fake.getTable("dishIngredients")).toHaveLength(1);
+    expect(fake.getTable("dishIngredients")[0]?.quantity).toBe(180);
+  });
+});
