@@ -10,6 +10,7 @@ Started: 2026-02-09
 - Validate LLM output with strict schema + retries before writing any records.
 - Bootstrap ingredient payloads must use a closed vocabulary for units (`g|ml|unidad`) and categories to keep downstream shopping logic predictable.
 - Before persisting generated plans, validate full day/meal coverage and keep plan creation atomic (`dietPlans.create` + `dietPlanEntries.replaceForPlan`).
+- Shopping aggregation should sum by `ingredientSlug + unit`, round by configured steps, then convert large quantities (`g->kg`, `ml->L`).
 
 ## Key Files
 - db/schema.ts
@@ -133,4 +134,29 @@ Started: 2026-02-09
   - Treat hard-rule filtering as pre-selection on candidate dishes; fallback to unfiltered pool only when filtering eliminates everything.
   - Keep generation deterministic by seeding dish scoring with week/goals, so reruns are reproducible.
   - Validate `days * meals` completeness before writing plan entries to avoid partial active plans.
+---
+
+## [2026-02-09 19:45 CET] - [Phase 5 Shopping List]
+- Implemented `cli/shopping.ts` to load the active plan, expand dish ingredient mappings, aggregate totals by ingredient+unit, and output/export plain-text shopping lists.
+- Added strict failure behavior when planned dishes are unmapped or contain broken ingredient references, with remediation guidance to run bootstrap.
+- Added cross-platform clipboard support for exported lists (`pbcopy`, `clip`, `xclip`) with graceful fallback when unavailable.
+- Added configurable rounding (`--round grams=5,ml=10`) and threshold conversion (`g->kg`, `ml->L`) in shopping aggregation.
+- Files changed:
+  - package.json
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+  - convex/dishes.ts
+  - convex/dishIngredients.ts
+  - cli/shopping.ts
+  - cli/utils/convex.ts
+  - cli/utils/io.ts
+  - cli/utils/shoppingAggregator.ts
+  - cli/utils/shoppingAggregator.test.ts
+  - cli/utils/io.shopping.test.ts
+- **Learnings for future iterations:**
+  - Fail shopping generation if any dish in the active plan has no `dishIngredients`; partial lists are worse than explicit failure.
+  - Keep aggregation keys as `ingredientSlug + unit` to avoid merging incompatible units.
+  - Perform rounding before unit conversion to keep list quantities stable and predictable.
 ---

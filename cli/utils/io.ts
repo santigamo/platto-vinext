@@ -31,6 +31,14 @@ export type GenerateCliArgs = {
   excludeIngredient: string[];
 };
 
+export type ShoppingCliArgs = {
+  people: number;
+  export: boolean;
+  copy: boolean;
+  roundGrams: number;
+  roundMl: number;
+};
+
 export function parseIngestArgs(argv: string[]): IngestCliArgs {
   const parsed: IngestCliArgs = {
     imagePath: "",
@@ -272,6 +280,77 @@ export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.weekStart)) {
     throw new Error("Missing or invalid --week-start (expected YYYY-MM-DD)");
+  }
+
+  return parsed;
+}
+
+export function parseShoppingArgs(argv: string[]): ShoppingCliArgs {
+  const parsed: ShoppingCliArgs = {
+    people: 1,
+    export: false,
+    copy: false,
+    roundGrams: 5,
+    roundMl: 10,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    const [flag, inlineValue] = token.split("=", 2);
+
+    const readValue = (name: string) => {
+      const value = inlineValue ?? argv[i + 1];
+      if (!value) {
+        throw new Error(`Missing value for ${name}`);
+      }
+      if (!inlineValue) {
+        i += 1;
+      }
+      return value;
+    };
+
+    switch (flag) {
+      case "--people": {
+        const value = Number.parseInt(readValue("--people"), 10);
+        if (!Number.isFinite(value) || value <= 0 || value > 20) {
+          throw new Error("--people must be an integer between 1 and 20");
+        }
+        parsed.people = value;
+        break;
+      }
+      case "--export":
+        parsed.export = true;
+        break;
+      case "--copy":
+        parsed.copy = true;
+        parsed.export = true;
+        break;
+      case "--round": {
+        const value = readValue("--round");
+        const parts = value.split(",");
+        for (const part of parts) {
+          const [rawKey, rawNumber] = part.split("=", 2);
+          const key = rawKey.trim();
+          const roundValue = Number.parseInt(rawNumber ?? "", 10);
+          if (!Number.isFinite(roundValue) || roundValue <= 0) {
+            throw new Error(`Invalid rounding value in --round: ${part}`);
+          }
+          if (key === "grams") {
+            parsed.roundGrams = roundValue;
+          } else if (key === "ml") {
+            parsed.roundMl = roundValue;
+          } else {
+            throw new Error(`Unknown --round key: ${key}`);
+          }
+        }
+        break;
+      }
+      default:
+        if (token.startsWith("--")) {
+          throw new Error(`Unknown flag: ${flag}`);
+        }
+        throw new Error(`Unexpected positional arg: ${token}`);
+    }
   }
 
   return parsed;

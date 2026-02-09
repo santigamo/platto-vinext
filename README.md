@@ -4,7 +4,7 @@ NutriPlan is a Next.js app with a Convex-backed CLI/data layer for meal planning
 
 ## Current status
 
-Phase 1, Phase 2, Phase 3, and Phase 4 are implemented:
+Phase 1, Phase 2, Phase 3, Phase 4, and Phase 5 are implemented:
 - Core tables and indexes are defined in `/Users/santi/Documents/projects/nutriplan/convex/schema.ts`.
 - Idempotent upserts exist for dishes, ingredients, rules, and imports.
 - Dish-to-ingredient links are deduplicated by composite index (`dishId`, `ingredientId`).
@@ -12,6 +12,7 @@ Phase 1, Phase 2, Phase 3, and Phase 4 are implemented:
 - Re-ingestion is idempotent via `importKey` checks and plan upsert-by-source behavior.
 - `cli/bootstrap.ts` is available for dish-to-ingredients/macros enrichment from LLM output.
 - `cli/generate.ts` is available for weekly plan generation from mapped dishes and active rules.
+- `cli/shopping.ts` is available for shopping list aggregation from the active weekly plan.
 
 ## Requirements
 
@@ -45,6 +46,7 @@ Configure `.env.local` (see `.env.example`) with:
 - `pnpm cli:ingest -- <image-path> [flags]`: ingest diet image.
 - `pnpm cli:bootstrap -- [flags]`: enrich dishes with ingredients and macros.
 - `pnpm cli:generate -- [flags]`: generate and persist active weekly plan.
+- `pnpm cli:shopping -- [flags]`: aggregate shopping list from active plan.
 
 ## Phase 2 ingest usage
 
@@ -108,6 +110,26 @@ Supported flags:
 - `--exclude-ingredient "<name>"` filter out dishes containing that ingredient slug.
 - `--yes` skip confirmation prompt.
 
+## Phase 5 shopping usage
+
+Basic:
+
+```bash
+pnpm cli:shopping -- --people 1
+```
+
+Export + clipboard:
+
+```bash
+pnpm cli:shopping -- --people 2 --export --copy
+```
+
+Supported flags:
+- `--people N` scale ingredient totals for N people (default 1).
+- `--export` print plain-text shopping list.
+- `--copy` copy exported list to clipboard (`pbcopy` on macOS, `clip` on Windows, `xclip` on Linux when available).
+- `--round grams=5,ml=10` configure rounding steps before unit conversion.
+
 ## Phase 1 verification
 
 Run:
@@ -125,3 +147,4 @@ Tests include explicit checks for:
 - day/meal expansion to plan entries
 - bootstrap payload schema validation (units/categories/macros contract)
 - weekly plan generation completeness + hard-rule filtering behavior
+- shopping aggregation correctness (sum, rounding, unit conversion, missing-mapping detection)

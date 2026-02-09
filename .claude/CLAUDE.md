@@ -119,3 +119,5 @@ If no browser tools are available, note in your progress report that manual brow
 - Enforce a closed category/unit vocabulary in bootstrap schema so shopping aggregation stays consistent (`g|ml|unidad`).
 - For plan generation, classify rules into hard/soft and apply hard-rule filtering before dish selection.
 - Always validate generated plans for full day/meal coverage (`days * 6 meals`) before persisting as active.
+- Shopping list generation must fail fast when any planned dish lacks ingredient mappings, with a clear remediation (`cli/bootstrap -- --unmapped`).
+- Aggregate shopping totals by `ingredientSlug + unit`, then apply rounding and only then convert thresholds (`g->kg`, `ml->L`).

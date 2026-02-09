@@ -16,6 +16,13 @@ export const getBySlug = query({
   },
 });
 
+export const getById = query({
+  args: { dishId: v.id("dishes") },
+  handler: async (ctx, args) => {
+    return await ctx.db.get(args.dishId);
+  },
+});
+
 export const list = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, args) => {

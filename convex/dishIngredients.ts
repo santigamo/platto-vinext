@@ -1,7 +1,32 @@
 import { v } from "convex/values";
 
-import { mutation } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { unitValidator } from "./lib/validators";
+
+export const listByDishWithIngredient = query({
+  args: { dishId: v.id("dishes") },
+  handler: async (ctx, args) => {
+    const relations = await ctx.db
+      .query("dishIngredients")
+      .withIndex("by_dish", (q) => q.eq("dishId", args.dishId))
+      .collect();
+
+    const result = [];
+    for (const relation of relations) {
+      const ingredient = await ctx.db.get(relation.ingredientId);
+      result.push({
+        relationId: relation._id,
+        dishId: relation.dishId,
+        ingredientId: relation.ingredientId,
+        quantity: relation.quantity,
+        unit: relation.unit,
+        ingredient,
+      });
+    }
+
+    return result;
+  },
+});
 
 export const upsert = mutation({
   args: {

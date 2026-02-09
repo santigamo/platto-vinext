@@ -1,0 +1,173 @@
+import { spawn } from "node:child_process";
+
+import { convexFunctions, createConvexClient } from "./utils/convex";
+import { loadEnv, requireEnv } from "./utils/env";
+import { parseShoppingArgs } from "./utils/io";
+import {
+  buildShoppingAggregation,
+  formatShoppingListText,
+} from "./utils/shoppingAggregator";
+
+async function main() {
+  const args = parseShoppingArgs(process.argv.slice(2));
+  const env = loadEnv();
+  const convex = createConvexClient(requireEnv(env.CONVEX_URL, "CONVEX_URL"));
+
+  const activePlan = await convex.query(
+    convexFunctions.dietPlans.getActive,
+    {},
+  );
+  if (!activePlan) {
+    throw new Error(
+      "No active diet plan found. Generate a plan first with `cli/generate`.",
+    );
+  }
+
+  const entries = await convex.query(
+    convexFunctions.dietPlanEntries.listByPlan,
+    {
+      planId: activePlan._id,
+    },
+  );
+  if (entries.length === 0) {
+    throw new Error(
+      "Active plan has no entries. Regenerate plan with `cli/generate`.",
+    );
+  }
+
+  const uniqueDishIds = [...new Set(entries.map((entry) => entry.dishId))];
+  const dishRows = [];
+
+  for (const dishId of uniqueDishIds) {
+    const dish = await convex.query(convexFunctions.dishes.getById, { dishId });
+    if (!dish) {
+      throw new Error(`Plan references missing dish id: ${dishId}`);
+    }
+
+    const dishIngredients = await convex.query(
+      convexFunctions.dishIngredients.listByDishWithIngredient,
+      { dishId },
+    );
+
+    const usageCount = entries.filter(
+      (entry) => entry.dishId === dishId,
+    ).length;
+    for (let i = 0; i < usageCount; i += 1) {
+      dishRows.push({
+        dishId,
+        dishName: dish.nameOriginal,
+        ingredients: dishIngredients.map((relation) => ({
+          quantity: relation.quantity,
+          unit: relation.unit,
+          ingredient: relation.ingredient
+            ? {
+                name: relation.ingredient.name,
+                slug: relation.ingredient.slug,
+                category: relation.ingredient.category,
+              }
+            : null,
+        })),
+      });
+    }
+  }
+
+  const aggregation = buildShoppingAggregation({
+    dishes: dishRows,
+    people: args.people,
+    roundGrams: args.roundGrams,
+    roundMl: args.roundMl,
+  });
+
+  if (
+    aggregation.missingDishMappings.length > 0 ||
+    aggregation.missingIngredients.length > 0
+  ) {
+    throw new Error(
+      [
+        "Cannot generate shopping list because some dishes are not fully mapped.",
+        aggregation.missingDishMappings.length > 0
+          ? `Dishes without ingredients: ${aggregation.missingDishMappings.join(", ")}`
+          : "",
+        aggregation.missingIngredients.length > 0
+          ? `Dishes with broken ingredient references: ${aggregation.missingIngredients.join(", ")}`
+          : "",
+        "Run `pnpm cli:bootstrap -- --unmapped` and retry.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    );
+  }
+
+  if (aggregation.items.length === 0) {
+    throw new Error("Shopping list is empty after aggregation.");
+  }
+
+  const text = formatShoppingListText({
+    items: aggregation.items,
+    people: args.people,
+    planStartDateISO: activePlan.startDateISO,
+  });
+
+  console.log(
+    `Shopping items: ${aggregation.items.length} (plan=${activePlan._id}, source=${activePlan.source})`,
+  );
+
+  if (args.export) {
+    process.stdout.write(`${text}\n`);
+  }
+
+  if (args.copy) {
+    const copied = await copyToClipboard(text);
+    if (copied) {
+      console.log(`Copied to clipboard using ${copied}.`);
+    } else {
+      console.log(
+        "Clipboard command unavailable; list printed to stdout instead.",
+      );
+      if (!args.export) {
+        process.stdout.write(`${text}\n`);
+      }
+    }
+  }
+}
+
+async function copyToClipboard(text: string): Promise<string | null> {
+  if (process.platform === "darwin") {
+    const ok = await pipeToCommand("pbcopy", [], text);
+    return ok ? "pbcopy" : null;
+  }
+
+  if (process.platform === "win32") {
+    const ok = await pipeToCommand("cmd", ["/c", "clip"], text);
+    return ok ? "clip" : null;
+  }
+
+  const xclip = await pipeToCommand("xclip", ["-selection", "clipboard"], text);
+  if (xclip) {
+    return "xclip";
+  }
+  return null;
+}
+
+function pipeToCommand(
+  command: string,
+  args: string[],
+  inputText?: string,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { stdio: ["pipe", "ignore", "ignore"] });
+
+    child.on("error", () => resolve(false));
+    child.on("close", (code) => resolve(code === 0));
+
+    const text = inputText ?? "";
+    child.stdin.write(text);
+    child.stdin.end();
+  });
+}
+
+main().catch((error) => {
+  const message = error instanceof Error ? error.message : String(error);
+  console.error(`shopping failed: ${message}`);
+  process.exitCode = 1;
+});

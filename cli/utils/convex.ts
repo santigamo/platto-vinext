@@ -27,6 +27,11 @@ export const convexFunctions = {
     >("imports:upsert"),
   },
   dishes: {
+    getById: makeFunctionReference<
+      "query",
+      { dishId: string },
+      { _id: string; nameOriginal: string; slug: string } | null
+    >("dishes:getById"),
     getBySlug: makeFunctionReference<
       "query",
       { slug: string },
@@ -99,6 +104,23 @@ export const convexFunctions = {
     >("ingredients:upsert"),
   },
   dishIngredients: {
+    listByDishWithIngredient: makeFunctionReference<
+      "query",
+      { dishId: string },
+      Array<{
+        relationId: string;
+        dishId: string;
+        ingredientId: string;
+        quantity: number;
+        unit: "g" | "ml" | "unidad";
+        ingredient: {
+          _id: string;
+          name: string;
+          slug: string;
+          category: string;
+        } | null;
+      }>
+    >("dishIngredients:listByDishWithIngredient"),
     upsert: makeFunctionReference<
       "mutation",
       {
@@ -128,6 +150,17 @@ export const convexFunctions = {
     >("rules:upsert"),
   },
   dietPlans: {
+    getActive: makeFunctionReference<
+      "query",
+      Record<string, never>,
+      {
+        _id: string;
+        startDateISO: string;
+        tz: string;
+        source: string;
+        active: boolean;
+      } | null
+    >("dietPlans:getActive"),
     create: makeFunctionReference<
       "mutation",
       {
@@ -145,6 +178,18 @@ export const convexFunctions = {
     >("dietPlans:upsertBySource"),
   },
   dietPlanEntries: {
+    listByPlan: makeFunctionReference<
+      "query",
+      { planId: string },
+      Array<{
+        _id: string;
+        planId: string;
+        dayIndex: number;
+        mealType: string;
+        dishId: string;
+        notes?: string;
+      }>
+    >("dietPlanEntries:listByPlan"),
     replaceForPlan: makeFunctionReference<
       "mutation",
       {

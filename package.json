@@ -11,6 +11,7 @@
     "cli:ingest": "tsx cli/ingest.ts",
     "cli:bootstrap": "tsx cli/bootstrap.ts",
     "cli:generate": "tsx cli/generate.ts",
+    "cli:shopping": "tsx cli/shopping.ts",
     "lint": "biome check",
     "format": "biome format --write",
     "typecheck": "tsc --noEmit",
