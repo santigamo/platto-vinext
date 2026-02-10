@@ -1,8 +1,7 @@
 import { v } from "convex/values";
 
+import { toSlug } from "../shared/normalize";
 import { mutation, query } from "./_generated/server";
-
-import { toSlug } from "./lib/normalize";
 import { totalMacrosValidator } from "./lib/validators";
 
 export const getBySlug = query({

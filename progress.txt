@@ -14,6 +14,9 @@ Started: 2026-02-09
 - CLI inspection flows should rely on dedicated Convex `list`/`listRecent` queries to keep stats consistent and avoid duplicated DB logic.
 - Shared LLM output parsing lives in `cli/utils/json.ts`; do not duplicate `parseJsonObject` in individual CLI scripts.
 - Generation parameters (e.g. `people`) are persisted in `dietPlans` so downstream commands can default from plan context.
+- Keep provider adapters under `cli/providers/{ocr,llm}` and keep `cli/utils/ocr.ts` + `cli/utils/llm.ts` as thin routing layers.
+- In ingest, map `--prompt-version` to `prompts/parse-diet-image.<version>.txt` and persist the prompt hash in `imports.promptHash`.
+- Reuse `shared/normalize.ts` from both `cli/` and `convex/`; avoid CLI imports from `convex/lib/*`.
 
 ## Key Files
 - db/schema.ts
@@ -208,4 +211,46 @@ Started: 2026-02-09
 - **Learnings for future iterations:**
   - Keep shared LLM output parsing in a single utility to avoid drift between ingest and bootstrap paths.
   - Persist generation parameters (like `people`) in the plan record so downstream scripts can default from plan context.
+---
+
+## [2026-02-10 14:29 CET] - [Provider ports + prompt versioning]
+- Refactored OCR/LLM integration into provider ports with registries (`OcrProvider.extractText`, `LlmProvider.chatJson`) and moved provider-specific adapters into `cli/providers/ocr/mistral.ts` and `cli/providers/llm/vercelAiGateway.ts`.
+- Updated ingest prompting flow so `--prompt-version` resolves `prompts/parse-diet-image.<version>.txt` and stores a reproducibility hash (`promptHash`) in `imports`.
+- Added shared normalization module (`shared/normalize.ts`) and switched CLI + Convex imports to consume it, removing CLI dependency on Convex internals.
+- Added prompt-version tests and prompt artifact file `prompts/parse-diet-image.v1.txt`.
+- Files changed:
+  - .claude/CLAUDE.md
+  - AGENTS.md
+  - README.md
+  - progress.txt
+  - shared/normalize.ts
+  - cli/providers/ocr/types.ts
+  - cli/providers/ocr/index.ts
+  - cli/providers/ocr/mistral.ts
+  - cli/providers/llm/types.ts
+  - cli/providers/llm/index.ts
+  - cli/providers/llm/vercelAiGateway.ts
+  - cli/utils/ocr.ts
+  - cli/utils/llm.ts
+  - cli/utils/prompts.ts
+  - cli/utils/prompts.test.ts
+  - cli/utils/hash.ts
+  - cli/utils/convex.ts
+  - cli/ingest.ts
+  - cli/bootstrap.ts
+  - cli/generate.ts
+  - cli/utils/ingestTransform.ts
+  - cli/utils/generatePlanner.ts
+  - convex/schema.ts
+  - convex/imports.ts
+  - convex/dishes.ts
+  - convex/ingredients.ts
+  - convex/rules.ts
+  - convex/lib/normalize.ts
+  - convex/lib/normalize.test.ts
+  - prompts/parse-diet-image.v1.txt
+- **Learnings for future iterations:**
+  - Keep provider-specific HTTP logic out of CLI scripts; use registry-based provider resolution so swapping OCR/LLM backends is a file-level change.
+  - Tie prompt version flags to concrete prompt files and persist prompt hash metadata to keep historical imports auditable.
+  - Shared low-level text normalization belongs in `shared/` when both Convex functions and CLI need identical slug rules.
 ---

@@ -1,6 +1,6 @@
 import type { ConvexHttpClient } from "convex/browser";
 
-import { toSlug } from "../convex/lib/normalize";
+import { toSlug } from "../shared/normalize";
 import {
   type BootstrapDishPayload,
   bootstrapDishSchema,

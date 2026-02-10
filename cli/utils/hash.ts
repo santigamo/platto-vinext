@@ -15,3 +15,9 @@ export async function buildImportKey(params: {
   hash.update(params.promptVersion);
   return hash.digest("hex");
 }
+
+export function hashText(value: string): string {
+  const hash = createHash("sha256");
+  hash.update(value);
+  return hash.digest("hex");
+}

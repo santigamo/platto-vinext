@@ -19,6 +19,7 @@ export const convexFunctions = {
         filePath: string;
         provider: string;
         promptVersion: string;
+        promptHash?: string;
         rawOcrText?: string;
         rawModelOutput?: string;
         status: "pending" | "success" | "failed";
@@ -34,6 +35,7 @@ export const convexFunctions = {
         filePath: string;
         provider: string;
         promptVersion: string;
+        promptHash?: string;
         status: "pending" | "success" | "failed";
         createdAt: number;
       }>
@@ -223,7 +225,13 @@ export const convexFunctions = {
     >("dietPlans:create"),
     upsertBySource: makeFunctionReference<
       "mutation",
-      { startDateISO: string; tz: string; source: string; people?: number; active?: boolean },
+      {
+        startDateISO: string;
+        tz: string;
+        source: string;
+        people?: number;
+        active?: boolean;
+      },
       { planId: string; created: boolean }
     >("dietPlans:upsertBySource"),
   },

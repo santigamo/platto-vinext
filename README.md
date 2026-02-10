@@ -63,8 +63,10 @@ pnpm cli:ingest -- data/diets/dieta-01.jpg --yes
 | `--yes` | Salta confirmacion |
 | `--force` | Re-ingesta aunque ya exista el importKey |
 | `--store-raw` | Guarda OCR/LLM raw en la tabla imports |
-| `--prompt-version v1` | Version del prompt (afecta al importKey) |
+| `--prompt-version v1` | Selecciona `prompts/parse-diet-image.v1.txt` (tambien se guarda su hash en `imports.promptHash`) |
 | `--max-retries 2` | Reintentos si el LLM devuelve JSON invalido |
+
+Para crear una nueva version de prompt, añade `prompts/parse-diet-image.v2.txt` (o la version que corresponda) y ejecútala con `--prompt-version v2`.
 
 ### 2. Enriquecer platos con ingredientes
 
@@ -141,7 +143,7 @@ pnpm cli:list -- stats
 pnpm convex:dev     # Convex en modo desarrollo
 pnpm typecheck      # Verificar tipos
 pnpm lint           # Biome
-pnpm test           # Vitest (23 tests)
+pnpm test           # Vitest (25 tests)
 ```
 
 ## Estructura del proyecto
@@ -149,7 +151,9 @@ pnpm test           # Vitest (23 tests)
 ```
 convex/           # Schema, mutaciones y queries de Convex
 cli/              # Scripts CLI (ingest, bootstrap, generate, shopping, list)
-cli/utils/        # Utilidades compartidas (env, llm, ocr, schemas, etc.)
-prompts/          # Prompts para OCR/LLM
+cli/providers/    # Adapters por proveedor (OCR/LLM) + registro
+cli/utils/        # Utilidades compartidas (env, schemas, routers OCR/LLM, etc.)
+shared/           # Normalizacion compartida entre CLI y Convex
+prompts/          # Prompts versionados para OCR/LLM
 data/diets/       # Imagenes de dieta (gitignored)
 ```

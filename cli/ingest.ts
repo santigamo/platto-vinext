@@ -3,7 +3,7 @@ import path from "node:path";
 
 import type { ConvexHttpClient } from "convex/browser";
 
-import { toSlug } from "../convex/lib/normalize";
+import { toSlug } from "../shared/normalize";
 import { convexFunctions, createConvexClient } from "./utils/convex";
 import { loadEnv, requireEnv } from "./utils/env";
 import { buildImportKey } from "./utils/hash";
@@ -16,7 +16,7 @@ import { askForConfirmation, parseIngestArgs } from "./utils/io";
 import { parseJsonObject } from "./utils/json";
 import { runLlm } from "./utils/llm";
 import { runOcr } from "./utils/ocr";
-import { loadPrompt } from "./utils/prompts";
+import { loadVersionedPrompt } from "./utils/prompts";
 import { type ParsedDiet, parsedDietSchema } from "./utils/schemas";
 
 type ParseDietResult = {
@@ -31,7 +31,11 @@ async function main() {
 
   await assertFileExists(imagePath);
 
-  const prompt = await loadPrompt("parse-diet-image.txt");
+  const promptArtifact = await loadVersionedPrompt(
+    "parse-diet-image",
+    args.promptVersion,
+  );
+  const prompt = promptArtifact.prompt;
   const importKey = await buildImportKey({
     imagePath,
     ocrProvider: env.OCR_PROVIDER,
@@ -113,6 +117,7 @@ async function main() {
     importKey,
     provider: env.OCR_PROVIDER,
     promptVersion: args.promptVersion,
+    promptHash: promptArtifact.hash,
     parsedDiet: parseResult.parsedDiet,
     uniqueDishes,
     uniqueRules,
@@ -256,6 +261,7 @@ async function persistIngestion(params: {
   importKey: string;
   provider: string;
   promptVersion: string;
+  promptHash?: string;
   parsedDiet: ParsedDiet;
   uniqueDishes: Array<{ nameOriginal: string; slug: string }>;
   uniqueRules: Array<{ text: string; normalized: string }>;
@@ -269,6 +275,7 @@ async function persistIngestion(params: {
     filePath: params.imagePath,
     provider: params.provider,
     promptVersion: params.promptVersion,
+    promptHash: params.promptHash,
     rawOcrText: params.storeRaw ? params.rawOcrText : undefined,
     rawModelOutput: params.storeRaw ? params.rawModelOutput : undefined,
   };

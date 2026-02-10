@@ -125,3 +125,6 @@ If no browser tools are available, note in your progress report that manual brow
 - Keep `cli/list stats` deterministic: compute mapped percentage from total dishes minus unmapped dishes and include recent imports status for quick health checks.
 - Shared LLM JSON parsing (`parseJsonObject`) lives in `cli/utils/json.ts`; do not duplicate in individual CLI scripts.
 - Persist generation parameters (e.g. `people`) in the `dietPlans` record so downstream scripts (`shopping`) can default from plan context instead of requiring the user to re-specify.
+- Keep OCR/LLM adapters in `cli/providers/{ocr,llm}` and keep `cli/utils/ocr.ts` + `cli/utils/llm.ts` as routing-only wrappers.
+- In ingest, `--prompt-version` must map to `prompts/parse-diet-image.<version>.txt`; persist prompt hash in `imports.promptHash` for reproducibility.
+- Use `shared/normalize.ts` for slug/normalization helpers consumed by both `cli/` and `convex/` (avoid importing normalize helpers from `convex/lib` inside CLI).

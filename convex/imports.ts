@@ -27,6 +27,7 @@ export const upsert = mutation({
     filePath: v.string(),
     provider: v.string(),
     promptVersion: v.string(),
+    promptHash: v.optional(v.string()),
     rawOcrText: v.optional(v.string()),
     rawModelOutput: v.optional(v.string()),
     status: v.union(
@@ -46,6 +47,7 @@ export const upsert = mutation({
         filePath: args.filePath,
         provider: args.provider,
         promptVersion: args.promptVersion,
+        promptHash: args.promptHash,
         rawOcrText: args.rawOcrText,
         rawModelOutput: args.rawModelOutput,
         status: args.status,

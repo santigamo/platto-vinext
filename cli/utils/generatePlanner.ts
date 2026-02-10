@@ -1,4 +1,4 @@
-import { normalizeText } from "../../convex/lib/normalize";
+import { normalizeText } from "../../shared/normalize";
 import { MEAL_TYPES, type MealType } from "./schemas";
 
 export type PlanningDish = {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeText, toSlug } from "./normalize";
+import { normalizeText, toSlug } from "../../shared/normalize";
 
 describe("normalizeText", () => {
   it("collapses whitespace and lowercases", () => {

@@ -1,4 +1,4 @@
-import { toSlug } from "../convex/lib/normalize";
+import { toSlug } from "../shared/normalize";
 import { convexFunctions, createConvexClient } from "./utils/convex";
 import { loadEnv, requireEnv } from "./utils/env";
 import {

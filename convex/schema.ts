@@ -64,6 +64,7 @@ export default defineSchema({
     filePath: v.string(),
     provider: v.string(),
     promptVersion: v.string(),
+    promptHash: v.optional(v.string()),
     rawOcrText: v.optional(v.string()),
     rawModelOutput: v.optional(v.string()),
     status: v.union(

@@ -1,4 +1,4 @@
-import { normalizeText, toSlug } from "../../convex/lib/normalize";
+import { normalizeText, toSlug } from "../../shared/normalize";
 import type { MealType, ParsedDiet } from "./schemas";
 import { MEAL_TYPES } from "./schemas";
 

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 
+import { normalizeText } from "../shared/normalize";
 import { mutation, query } from "./_generated/server";
-import { normalizeText } from "./lib/normalize";
 
 export const listActive = query({
   args: {},
