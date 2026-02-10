@@ -325,3 +325,15 @@ Started: 2026-02-09
   - Never let preferences be a hard dependency; missing or malformed files must degrade gracefully without blocking pipelines.
   - Keep preferences ingestion bounded and deterministic to avoid prompt bloat and non-reproducible behavior.
 ---
+
+## [2026-02-10 18:56 CET] - [Preferences README clarification]
+- Expanded README guidance for user preferences with precedence order, command-specific behavior, valid YAML example, and practical usage recommendations.
+- Clarified that `generate` consumes only YAML fields (`hard`, `soft`, `avoid`) while `substitutions` are loaded but not yet applied.
+- Files changed:
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - Keep docs for preference systems operationally explicit (resolution order + scope per command) to avoid user misconfiguration.
+---

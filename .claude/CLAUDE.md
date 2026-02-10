@@ -132,3 +132,4 @@ If no browser tools are available, note in your progress report that manual brow
 - User-specific memory lives in `data/preferences.md` (gitignored), with `data/preferences.example.md` as template. Missing file must be a safe no-op.
 - `generate` must read only the fenced `yaml` block inside `## Generate (No-LLM)`; do not parse free-form markdown heuristically.
 - Always bound preferences context before sending to LLM (line/char deterministic truncation + warning logs).
+- Keep README preference docs explicit about precedence (`--preferences` > env > default) and what each command consumes.

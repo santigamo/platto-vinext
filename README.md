@@ -53,11 +53,40 @@ cp data/preferences.example.md data/preferences.md
 
 - `data/preferences.md` esta gitignored y es editable por usuario.
 - `data/preferences.example.md` es la plantilla versionada.
-- Carga por defecto: `data/preferences.md`.
-- Override: flag `--preferences <ruta>` o env `NUTRIPLAN_PREFERENCES`.
+- Resolucion de archivo (prioridad): `--preferences` > `NUTRIPLAN_PREFERENCES` > `data/preferences.md`.
 - Si el archivo no existe, el flujo sigue igual que hoy (fallback seguro a preferencias vacias).
 - Para controlar tokens, el loader aplica limite determinista: primeras 120 lineas y despues primeros 6000 caracteres (con aviso en logs si truncó).
 - `generate` no parsea markdown libre: solo lee el bloque ````yaml` en la seccion `## Generate (No-LLM)` (`hard`, `soft`, `substitutions`, `avoid`).
+
+#### Como se usa en cada comando
+
+- `cli:ingest`: inyecta `Global` + `Bootstrap (LLM)` dentro del system prompt (delimitado con `[USER_PREFERENCES_BEGIN] ... [USER_PREFERENCES_END]`).
+- `cli:bootstrap`: igual que ingest, usa `Global` + `Bootstrap (LLM)` para guiar nombres/sustituciones.
+- `cli:generate`: ignora el markdown libre y solo aplica el bloque YAML de `## Generate (No-LLM)`:
+  - `hard`: se suma como reglas duras.
+  - `soft`: se suma como reglas blandas.
+  - `avoid`: se convierte a reglas duras tipo `evitar X`.
+  - `substitutions`: se carga pero actualmente solo se informa en logs (no altera el planner en esta iteracion).
+
+#### Formato recomendado
+
+- Mantener frases cortas y concretas (producto preferido, marca/corte, sustitucion exacta).
+- Poner reglas deterministas de planner en YAML, no en texto libre.
+- Evitar contradicciones internas (por ejemplo pedir a la vez `kefir` y `sin lacteos`).
+
+Ejemplo de bloque YAML valido:
+
+```yaml
+hard:
+  - "Sin lactosa"
+soft:
+  - "Priorizar cenas ligeras"
+substitutions:
+  "yogur natural": "kefir"
+  "lentejas cocidas": "lentejas en lata"
+avoid:
+  - "higado"
+```
 
 ## Uso
 
