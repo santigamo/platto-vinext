@@ -10,6 +10,11 @@ import { loadEnv, requireEnv } from "./utils/env";
 import { askForConfirmation, parseBootstrapArgs, promptText } from "./utils/io";
 import { parseJsonObject } from "./utils/json";
 import { runLlm } from "./utils/llm";
+import {
+  appendPreferencesToSystemPrompt,
+  loadPreferences,
+  preferencesContextFor,
+} from "./utils/preferences";
 import { loadPrompt } from "./utils/prompts";
 
 type BootstrapTargetDish = {
@@ -25,6 +30,13 @@ async function main() {
   const env = loadEnv();
   const convexUrl = requireEnv(env.CONVEX_URL, "CONVEX_URL");
   const convex = createConvexClient(convexUrl);
+  const preferences = await loadPreferences({
+    pathOverride: args.preferencesPath ?? env.NUTRIPLAN_PREFERENCES,
+  });
+
+  for (const warning of preferences.warnings) {
+    console.log(`[preferences] ${warning}`);
+  }
 
   const targets = await resolveTargetDishes(
     convex,
@@ -47,6 +59,10 @@ async function main() {
   }
 
   const prompt = await loadPrompt("bootstrap-dish.txt");
+  const promptWithPreferences = appendPreferencesToSystemPrompt(
+    prompt,
+    preferencesContextFor("bootstrap", preferences),
+  );
   let processed = 0;
   let failures = 0;
 
@@ -54,7 +70,7 @@ async function main() {
     try {
       const payload = await bootstrapDishWithRetries({
         dishName: dish.nameOriginal,
-        prompt,
+        prompt: promptWithPreferences,
         retries: args.maxRetries,
         provider: env.LLM_PROVIDER,
         apiKey: requireEnv(env.AI_GATEWAY_API_KEY, "AI_GATEWAY_API_KEY"),

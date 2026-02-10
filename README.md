@@ -45,6 +45,20 @@ AI_GATEWAY_API_KEY=sk-...
 
 El resto de variables tienen defaults razonables (ver `.env.example`).
 
+### Preferencias de usuario (memory)
+
+```bash
+cp data/preferences.example.md data/preferences.md
+```
+
+- `data/preferences.md` esta gitignored y es editable por usuario.
+- `data/preferences.example.md` es la plantilla versionada.
+- Carga por defecto: `data/preferences.md`.
+- Override: flag `--preferences <ruta>` o env `NUTRIPLAN_PREFERENCES`.
+- Si el archivo no existe, el flujo sigue igual que hoy (fallback seguro a preferencias vacias).
+- Para controlar tokens, el loader aplica limite determinista: primeras 120 lineas y despues primeros 6000 caracteres (con aviso en logs si truncó).
+- `generate` no parsea markdown libre: solo lee el bloque ````yaml` en la seccion `## Generate (No-LLM)` (`hard`, `soft`, `substitutions`, `avoid`).
+
 ## Uso
 
 ### 1. Ingestar una dieta
@@ -67,6 +81,7 @@ Formatos de imagen probados para OCR: `.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`.
 | `--store-raw` | Guarda OCR/LLM raw en la tabla imports |
 | `--prompt-version v1` | Selecciona `prompts/parse-diet-image.v1.txt` (tambien se guarda su hash en `imports.promptHash`) |
 | `--max-retries 2` | Reintentos si el LLM devuelve JSON invalido |
+| `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |
 
 Para crear una nueva version de prompt, añade `prompts/parse-diet-image.v2.txt` (o la version que corresponda) y ejecútala con `--prompt-version v2`.
 
@@ -88,6 +103,7 @@ pnpm cli:bootstrap --dish "Hamburguesas de ternera"
 | `--yes` | Salta confirmacion |
 | `--edit` | Permite editar el JSON antes de guardar |
 | `--max-retries 2` | Reintentos si el LLM devuelve JSON invalido |
+| `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |
 
 ### 3. Generar plan semanal
 
@@ -105,6 +121,7 @@ pnpm cli:generate --week-start 2026-02-10 --days 5 --people 2 --goal maintain --
 | `--allow-unmapped` | Incluir platos sin ingredientes mapeados |
 | `--exclude-ingredient "nombre"` | Excluir platos con ese ingrediente |
 | `--yes` | Salta confirmacion |
+| `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |
 
 ### 4. Generar lista de compra
 
@@ -145,7 +162,7 @@ pnpm cli:list stats
 pnpm convex:dev     # Convex en modo desarrollo
 pnpm typecheck      # Verificar tipos
 pnpm lint           # Biome
-pnpm test           # Vitest (25 tests)
+pnpm test           # Vitest (30 tests)
 ```
 
 ## Estructura del proyecto
@@ -157,5 +174,6 @@ cli/providers/    # Adapters por proveedor (OCR/LLM) + registro
 cli/utils/        # Utilidades compartidas (env, schemas, routers OCR/LLM, etc.)
 shared/           # Normalizacion compartida entre CLI y Convex
 prompts/          # Prompts versionados para OCR/LLM
+data/preferences.example.md # Plantilla de preferencias (la copia editable data/preferences.md esta gitignored)
 data/diets/       # Imagenes de dieta (gitignored)
 ```

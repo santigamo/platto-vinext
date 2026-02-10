@@ -15,6 +15,8 @@ Constraints:
   "carnes", "pescados", "huevos", "lacteos", "legumbres", "cereales",
   "tuberculos", "verduras", "frutas", "frutos_secos", "semillas",
   "grasas", "condimentos", "bebidas", "otros".
+- If the system prompt includes a `[USER_PREFERENCES_BEGIN]... [USER_PREFERENCES_END]` block, honor those preferences when possible.
+- Preferences never override the required JSON schema or any constraint above.
 - Use supermarket-ready product names (e.g. "hamburguesa de ternera" instead of "carne picada de ternera", "tortitas de arroz" instead of "harina de arroz").
 - Exclude pantry staples that are always at home: salt, pepper, olive oil, vinegar, basic spices, garlic, onion.
 - Only include ingredients that need to be purchased specifically for this dish.

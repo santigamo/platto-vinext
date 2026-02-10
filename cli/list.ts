@@ -3,9 +3,7 @@ import { loadEnv, requireEnv } from "./utils/env";
 import { parseListArgs } from "./utils/io";
 
 async function main() {
-  const args = parseListArgs(
-    process.argv.slice(2).filter((a) => a !== "--"),
-  );
+  const args = parseListArgs(process.argv.slice(2).filter((a) => a !== "--"));
   const env = loadEnv();
   const convex = createConvexClient(requireEnv(env.CONVEX_URL, "CONVEX_URL"));
 

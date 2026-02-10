@@ -25,7 +25,9 @@
 *.pem
 
 # local diet images / exports
-/data/
+/data/*
+!/data/
+!/data/preferences.example.md
 
 # debug
 npm-debug.log*

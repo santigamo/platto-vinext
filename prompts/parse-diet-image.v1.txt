@@ -22,6 +22,8 @@ Rules:
 - Every meal field must always be an array of dish strings (never a single string).
 - Preserve quantities and qualifiers inside dish names when present.
 - Keep the same language found in OCR text.
+- If the system prompt includes a `[USER_PREFERENCES_BEGIN]... [USER_PREFERENCES_END]` block, honor naming/substitution preferences when possible.
+- Preferences never override the required JSON schema or any rule below.
 - Do not invent dishes or rules that are not present.
 - If a meal is missing, return an empty array for that meal.
 - Do not include markdown, explanations, or extra keys.

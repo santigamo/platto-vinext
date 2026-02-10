@@ -9,6 +9,7 @@ export type IngestCliArgs = {
   storeRaw: boolean;
   promptVersion: string;
   maxRetries: number;
+  preferencesPath?: string;
 };
 
 export type BootstrapCliArgs = {
@@ -18,6 +19,7 @@ export type BootstrapCliArgs = {
   yes: boolean;
   edit: boolean;
   maxRetries: number;
+  preferencesPath?: string;
 };
 
 export type GenerateCliArgs = {
@@ -29,6 +31,7 @@ export type GenerateCliArgs = {
   allowUnmapped: boolean;
   yes: boolean;
   excludeIngredient: string[];
+  preferencesPath?: string;
 };
 
 export type ShoppingCliArgs = {
@@ -54,6 +57,7 @@ export function parseIngestArgs(argv: string[]): IngestCliArgs {
     storeRaw: false,
     promptVersion: "v1",
     maxRetries: 2,
+    preferencesPath: undefined,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -107,6 +111,17 @@ export function parseIngestArgs(argv: string[]): IngestCliArgs {
         parsed.maxRetries = parsedNumber;
         break;
       }
+      case "--preferences": {
+        const value = inlineValue ?? argv[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --preferences");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        parsed.preferencesPath = value;
+        break;
+      }
       default:
         throw new Error(`Unknown flag: ${flag}`);
     }
@@ -114,7 +129,7 @@ export function parseIngestArgs(argv: string[]): IngestCliArgs {
 
   if (!parsed.imagePath) {
     throw new Error(
-      "Usage: pnpm cli:ingest <image-path> [--dry-run] [--yes] [--force] [--store-raw] [--prompt-version v1] [--max-retries 2]",
+      "Usage: pnpm cli:ingest <image-path> [--dry-run] [--yes] [--force] [--store-raw] [--prompt-version v1] [--max-retries 2] [--preferences data/preferences.md]",
     );
   }
 
@@ -134,6 +149,7 @@ export function parseBootstrapArgs(argv: string[]): BootstrapCliArgs {
     yes: false,
     edit: false,
     maxRetries: 2,
+    preferencesPath: undefined,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -191,6 +207,17 @@ export function parseBootstrapArgs(argv: string[]): BootstrapCliArgs {
         parsed.maxRetries = parsedNumber;
         break;
       }
+      case "--preferences": {
+        const value = inlineValue ?? argv[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --preferences");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        parsed.preferencesPath = value;
+        break;
+      }
       default:
         if (token.startsWith("--")) {
           throw new Error(`Unknown flag: ${flag}`);
@@ -212,6 +239,7 @@ export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
     allowUnmapped: false,
     yes: false,
     excludeIngredient: [],
+    preferencesPath: undefined,
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -275,6 +303,9 @@ export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
         break;
       case "--exclude-ingredient":
         parsed.excludeIngredient.push(readValue("--exclude-ingredient"));
+        break;
+      case "--preferences":
+        parsed.preferencesPath = readValue("--preferences");
         break;
       default:
         if (token.startsWith("--")) {

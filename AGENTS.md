@@ -127,3 +127,6 @@ If no browser tools are available, note in your progress report that manual brow
 - In ingest, `--prompt-version` must map to `prompts/parse-diet-image.<version>.txt`; persist prompt hash in `imports.promptHash` for reproducibility.
 - Use `shared/normalize.ts` for slug/normalization helpers consumed by both `cli/` and `convex/` (avoid importing normalize helpers from `convex/lib` inside CLI).
 - For Mistral OCR payload parsing, use only `pages[].markdown` as canonical output; do not add `text` fallbacks.
+- User-specific memory lives in `data/preferences.md` (gitignored), with `data/preferences.example.md` as template. Missing file must be a safe no-op.
+- `generate` must read only the fenced `yaml` block inside `## Generate (No-LLM)`; do not parse free-form markdown heuristically.
+- Always bound preferences context before sending to LLM (line/char deterministic truncation + warning logs).

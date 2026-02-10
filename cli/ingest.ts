@@ -16,6 +16,11 @@ import { askForConfirmation, parseIngestArgs } from "./utils/io";
 import { parseJsonObject } from "./utils/json";
 import { runLlm } from "./utils/llm";
 import { runOcr } from "./utils/ocr";
+import {
+  appendPreferencesToSystemPrompt,
+  loadPreferences,
+  preferencesContextFor,
+} from "./utils/preferences";
 import { loadVersionedPrompt } from "./utils/prompts";
 import { type ParsedDiet, parsedDietSchema } from "./utils/schemas";
 
@@ -25,9 +30,7 @@ type ParseDietResult = {
 };
 
 async function main() {
-  const args = parseIngestArgs(
-    process.argv.slice(2).filter((a) => a !== "--"),
-  );
+  const args = parseIngestArgs(process.argv.slice(2).filter((a) => a !== "--"));
   const env = loadEnv();
   const imagePath = path.resolve(args.imagePath);
 
@@ -37,7 +40,16 @@ async function main() {
     "parse-diet-image",
     args.promptVersion,
   );
-  const prompt = promptArtifact.prompt;
+  const preferences = await loadPreferences({
+    pathOverride: args.preferencesPath ?? env.NUTRIPLAN_PREFERENCES,
+  });
+  for (const warning of preferences.warnings) {
+    console.log(`[preferences] ${warning}`);
+  }
+  const prompt = appendPreferencesToSystemPrompt(
+    promptArtifact.prompt,
+    preferencesContextFor("ingest", preferences),
+  );
   const importKey = await buildImportKey({
     imagePath,
     ocrProvider: env.OCR_PROVIDER,

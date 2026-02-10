@@ -3,6 +3,7 @@ import { config as loadDotenv } from "dotenv";
 type NutriPlanEnv = {
   CONVEX_URL?: string;
   NUTRIPLAN_TZ: string;
+  NUTRIPLAN_PREFERENCES?: string;
   OCR_PROVIDER: string;
   MISTRAL_API_KEY?: string;
   MISTRAL_OCR_MODEL: string;
@@ -19,6 +20,7 @@ export function loadEnv(): NutriPlanEnv {
   return {
     CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
     NUTRIPLAN_TZ: process.env.NUTRIPLAN_TZ ?? "Europe/Madrid",
+    NUTRIPLAN_PREFERENCES: process.env.NUTRIPLAN_PREFERENCES,
     OCR_PROVIDER: process.env.OCR_PROVIDER ?? "mistral",
     MISTRAL_API_KEY: process.env.MISTRAL_API_KEY,
     MISTRAL_OCR_MODEL: process.env.MISTRAL_OCR_MODEL ?? "mistral-ocr-latest",

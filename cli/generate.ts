@@ -1,4 +1,4 @@
-import { toSlug } from "../shared/normalize";
+import { normalizeText, toSlug } from "../shared/normalize";
 import { convexFunctions, createConvexClient } from "./utils/convex";
 import { loadEnv, requireEnv } from "./utils/env";
 import {
@@ -9,6 +9,7 @@ import {
   validateGeneratedPlan,
 } from "./utils/generatePlanner";
 import { askForConfirmation, parseGenerateArgs } from "./utils/io";
+import { loadPreferences } from "./utils/preferences";
 
 async function main() {
   const args = parseGenerateArgs(
@@ -16,9 +17,26 @@ async function main() {
   );
   const env = loadEnv();
   const convex = createConvexClient(requireEnv(env.CONVEX_URL, "CONVEX_URL"));
+  const preferences = await loadPreferences({
+    pathOverride: args.preferencesPath ?? env.NUTRIPLAN_PREFERENCES,
+  });
+  for (const warning of preferences.warnings) {
+    console.log(`[preferences] ${warning}`);
+  }
+  if (Object.keys(preferences.generate.substitutions).length > 0) {
+    console.log(
+      "[preferences] Generate substitutions were loaded but are not yet applied in this iteration.",
+    );
+  }
 
   const activeRules = await convex.query(convexFunctions.rules.listActive, {});
-  const { hard, soft } = classifyRules(activeRules.map((rule) => rule.text));
+  const baseRules = classifyRules(activeRules.map((rule) => rule.text));
+  const hardFromPreferences = [
+    ...preferences.generate.hard,
+    ...preferences.generate.avoid.map((item) => `evitar ${item}`),
+  ];
+  const hard = dedupeRules([...baseRules.hard, ...hardFromPreferences]);
+  const soft = dedupeRules([...baseRules.soft, ...preferences.generate.soft]);
 
   const excludedIngredientSlugs = args.excludeIngredient.map(toSlug);
   const rawCandidates = (await convex.query(
@@ -60,6 +78,9 @@ async function main() {
     args,
     hardRulesCount: hard.length,
     softRulesCount: soft.length,
+    preferenceHardRulesCount: hardFromPreferences.length,
+    preferenceSoftRulesCount: preferences.generate.soft.length,
+    preferenceAvoidCount: preferences.generate.avoid.length,
     rawCandidates: rawCandidates.length,
     filteredCandidates: candidates.length,
     hardFilteringWarnings: hardFiltered.warnings,
@@ -103,6 +124,9 @@ function printSummary(params: {
   args: ReturnType<typeof parseGenerateArgs>;
   hardRulesCount: number;
   softRulesCount: number;
+  preferenceHardRulesCount: number;
+  preferenceSoftRulesCount: number;
+  preferenceAvoidCount: number;
   rawCandidates: number;
   filteredCandidates: number;
   hardFilteringWarnings: string[];
@@ -117,11 +141,30 @@ function printSummary(params: {
     `Rules classified: hard=${params.hardRulesCount}, soft=${params.softRulesCount}`,
   );
   console.log(
+    `Preferences (generate YAML): hard=${params.preferenceHardRulesCount}, soft=${params.preferenceSoftRulesCount}, avoid=${params.preferenceAvoidCount}`,
+  );
+  console.log(
     `Candidates: raw=${params.rawCandidates}, after hard filters=${params.filteredCandidates}`,
   );
   for (const warning of params.hardFilteringWarnings) {
     console.log(`Warning: ${warning}`);
   }
+}
+
+function dedupeRules(rules: string[]): string[] {
+  const seen = new Set<string>();
+  const deduped: string[] = [];
+
+  for (const rule of rules) {
+    const normalized = normalizeText(rule);
+    if (!normalized || seen.has(normalized)) {
+      continue;
+    }
+    seen.add(normalized);
+    deduped.push(rule);
+  }
+
+  return deduped;
 }
 
 main().catch((error) => {

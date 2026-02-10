@@ -18,6 +18,9 @@ Started: 2026-02-09
 - In ingest, map `--prompt-version` to `prompts/parse-diet-image.<version>.txt` and persist the prompt hash in `imports.promptHash`.
 - Reuse `shared/normalize.ts` from both `cli/` and `convex/`; avoid CLI imports from `convex/lib/*`.
 - For Mistral Basic OCR, parse only `pages[].markdown` as extracted text (no legacy `text` fallback path).
+- Preferences memory must be optional: missing `data/preferences.md` is a safe no-op for ingest/bootstrap/generate.
+- For `generate`, parse only fenced YAML inside `## Generate (No-LLM)` (`hard`, `soft`, `substitutions`, `avoid`), never free-form markdown heuristics.
+- Always bound preference context sent to LLM with deterministic truncation (first N lines, then N chars) and warn in CLI logs.
 
 ## Key Files
 - db/schema.ts
@@ -268,7 +271,7 @@ Started: 2026-02-09
   - progress.txt
 - **Learnings for future iterations:**
   - Mistral OCR responses should be treated as page-based markdown (`pages[].markdown`) without legacy text fallbacks.
-  - Passing `include_image_base64: false` avoids unnecessary response bloat when only OCR text is needed.
+  - Passing `includeImageBase64: false` avoids unnecessary response bloat when only OCR text is needed.
 ---
 
 ## [2026-02-10 15:00 CET] - [Mistral SDK migration]
@@ -290,4 +293,35 @@ Started: 2026-02-09
 - **Learnings for future iterations:**
   - Prefer official provider SDKs for core integrations to reduce handwritten HTTP/parsing maintenance.
   - Keep OCR env surface minimal (`MISTRAL_API_KEY`, `MISTRAL_OCR_MODEL`) when provider SDK already defines stable API routing.
+---
+
+## [2026-02-10 18:53 CET] - [User preferences memory for LLM + generate]
+- Added optional user-memory preferences flow with template `data/preferences.example.md` and runtime loader for `data/preferences.md` (or `--preferences` / `NUTRIPLAN_PREFERENCES`).
+- Implemented deterministic truncation safeguards (line + char caps), heading-based section extraction, and strict YAML parsing for `## Generate (No-LLM)` with safe fallback on missing/invalid files.
+- Wired preferences into LLM prompts (`ingest`, `bootstrap`) via explicit `[USER_PREFERENCES_BEGIN]/[USER_PREFERENCES_END]` context blocks.
+- Wired generate non-LLM flow to consume structured YAML (`hard`, `soft`, `avoid`) as additional rules; `substitutions` are loaded and logged as not-yet-applied.
+- Added unit tests for preferences loader: missing file, existing file, truncation warning, invalid YAML fallback, and context composition.
+- Files changed:
+  - package.json
+  - pnpm-lock.yaml
+  - .gitignore
+  - .env.example
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+  - data/preferences.example.md
+  - cli/utils/preferences.ts
+  - cli/utils/preferences.test.ts
+  - cli/utils/io.ts
+  - cli/utils/env.ts
+  - cli/ingest.ts
+  - cli/bootstrap.ts
+  - cli/generate.ts
+  - prompts/bootstrap-dish.txt
+  - prompts/parse-diet-image.v1.txt
+- **Learnings for future iterations:**
+  - Keep user memory split by concern: free-form text for LLM context, structured YAML for deterministic non-LLM logic.
+  - Never let preferences be a hard dependency; missing or malformed files must degrade gracefully without blocking pipelines.
+  - Keep preferences ingestion bounded and deterministic to avoid prompt bloat and non-reproducible behavior.
 ---
