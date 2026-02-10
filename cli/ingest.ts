@@ -25,7 +25,9 @@ type ParseDietResult = {
 };
 
 async function main() {
-  const args = parseIngestArgs(process.argv.slice(2));
+  const args = parseIngestArgs(
+    process.argv.slice(2).filter((a) => a !== "--"),
+  );
   const env = loadEnv();
   const imagePath = path.resolve(args.imagePath);
 
@@ -60,6 +62,10 @@ async function main() {
     model: env.MISTRAL_OCR_MODEL,
     imagePath,
   });
+
+  console.log("--- OCR output ---");
+  console.log(ocrText);
+  console.log("--- End OCR output ---\n");
 
   const parseResult = await parseDietWithRetries({
     ocrText,

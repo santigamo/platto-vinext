@@ -19,7 +19,9 @@ type BootstrapTargetDish = {
 };
 
 async function main() {
-  const args = parseBootstrapArgs(process.argv.slice(2));
+  const args = parseBootstrapArgs(
+    process.argv.slice(2).filter((a) => a !== "--"),
+  );
   const env = loadEnv();
   const convexUrl = requireEnv(env.CONVEX_URL, "CONVEX_URL");
   const convex = createConvexClient(convexUrl);

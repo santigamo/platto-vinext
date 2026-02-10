@@ -12,7 +12,6 @@ export const vercelAiGatewayLlmProvider: LlmProvider = {
       body: JSON.stringify({
         model: input.model,
         temperature: 0,
-        response_format: { type: "json_object" },
         messages: [
           { role: "system", content: input.systemPrompt },
           { role: "user", content: input.userPrompt },

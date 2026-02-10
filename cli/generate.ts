@@ -11,7 +11,9 @@ import {
 import { askForConfirmation, parseGenerateArgs } from "./utils/io";
 
 async function main() {
-  const args = parseGenerateArgs(process.argv.slice(2));
+  const args = parseGenerateArgs(
+    process.argv.slice(2).filter((a) => a !== "--"),
+  );
   const env = loadEnv();
   const convex = createConvexClient(requireEnv(env.CONVEX_URL, "CONVEX_URL"));
 

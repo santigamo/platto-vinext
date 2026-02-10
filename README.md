@@ -38,7 +38,7 @@ cp .env.example .env.local
 Edita `.env.local` con tus claves:
 
 ```env
-CONVEX_URL=https://tu-deployment.convex.cloud
+NEXT_PUBLIC_CONVEX_URL=https://tu-deployment.convex.cloud
 MISTRAL_API_KEY=sk-...
 AI_GATEWAY_API_KEY=sk-...
 ```
@@ -51,10 +51,10 @@ El resto de variables tienen defaults razonables (ver `.env.example`).
 
 ```bash
 # Preview sin escribir en DB
-pnpm cli:ingest -- data/diets/dieta-01.jpg --dry-run
+pnpm cli:ingest data/diets/dieta-01.jpg --dry-run
 
 # Escribir en DB
-pnpm cli:ingest -- data/diets/dieta-01.jpg --yes
+pnpm cli:ingest data/diets/dieta-01.jpg --yes
 ```
 
 Formatos de imagen probados para OCR: `.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`.
@@ -77,7 +77,7 @@ Para crear una nueva version de prompt, añade `prompts/parse-diet-image.v2.txt`
 pnpm cli:bootstrap
 
 # Un plato especifico
-pnpm cli:bootstrap -- --dish "Hamburguesas de ternera"
+pnpm cli:bootstrap --dish "Hamburguesas de ternera"
 ```
 
 | Flag | Descripcion |
@@ -92,7 +92,7 @@ pnpm cli:bootstrap -- --dish "Hamburguesas de ternera"
 ### 3. Generar plan semanal
 
 ```bash
-pnpm cli:generate -- --week-start 2026-02-10 --days 5 --people 2 --goal maintain --variety balanced
+pnpm cli:generate --week-start 2026-02-10 --days 5 --people 2 --goal maintain --variety balanced
 ```
 
 | Flag | Descripcion |
@@ -110,10 +110,10 @@ pnpm cli:generate -- --week-start 2026-02-10 --days 5 --people 2 --goal maintain
 
 ```bash
 # Usa el numero de personas del plan
-pnpm cli:shopping -- --export
+pnpm cli:shopping --export
 
 # Override de personas + copiar al portapapeles
-pnpm cli:shopping -- --people 3 --export --copy
+pnpm cli:shopping --people 3 --export --copy
 ```
 
 | Flag | Descripcion |
@@ -126,12 +126,12 @@ pnpm cli:shopping -- --people 3 --export --copy
 ### 5. Inspeccionar datos
 
 ```bash
-pnpm cli:list -- dishes
-pnpm cli:list -- dishes --unmapped
-pnpm cli:list -- ingredients
-pnpm cli:list -- rules
-pnpm cli:list -- plans
-pnpm cli:list -- stats
+pnpm cli:list dishes
+pnpm cli:list dishes --unmapped
+pnpm cli:list ingredients
+pnpm cli:list rules
+pnpm cli:list plans
+pnpm cli:list stats
 ```
 
 | Flag | Descripcion |
