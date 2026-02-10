@@ -118,7 +118,7 @@ If no browser tools are available, note in your progress report that manual brow
 - For bootstrap runs, persist macros at dish level and use `ingredients:upsert` + `dishIngredients:upsert` to avoid duplicate ingredients or duplicate dish-ingredient links.
 - Enforce a closed category/unit vocabulary in bootstrap schema so shopping aggregation stays consistent (`g|ml|unidad`).
 - For plan generation, classify rules into hard/soft and apply hard-rule filtering before dish selection.
-- Always validate generated plans for full day/meal coverage (`days * 6 meals`) before persisting as active.
+- Validate generated plans before persistence: enforce day-index coverage for requested days and meal-key completeness; in algorithmic fallback this implies `days * 6` entries, while LLM mode may intentionally leave specific meal arrays empty (free slots).
 - Shopping list generation must fail fast when any planned dish lacks ingredient mappings, with a clear remediation (`cli/bootstrap -- --unmapped`).
 - Aggregate shopping totals by `ingredientSlug + unit`, then apply rounding and only then convert thresholds (`g->kg`, `ml->L`).
 - Expose read-side Convex queries for each CLI inspection resource (`list`/`listRecent`) so `cli/list` can stay thin and avoid ad-hoc table scans in the CLI.
@@ -128,7 +128,7 @@ If no browser tools are available, note in your progress report that manual brow
 - Use `shared/normalize.ts` for slug/normalization helpers consumed by both `cli/` and `convex/` (avoid importing normalize helpers from `convex/lib` inside CLI).
 - For Mistral OCR payload parsing, use only `pages[].markdown` as canonical output; do not add `text` fallbacks.
 - User-specific memory lives in `data/preferences.md` (gitignored), with `data/preferences.example.md` as template. Missing file must be a safe no-op.
-- `generate` must read only the fenced `yaml` block inside `## Generate (No-LLM)`; do not parse free-form markdown heuristically.
+- `generate` keeps deterministic parsing from fenced YAML only (`## Generate`, with backward compatibility for `## Generate (No-LLM)`), and uses free-form `Global` + `Generate` text only as bounded LLM context.
 - Always bound preferences context before sending to LLM (line/char deterministic truncation + warning logs).
 - Keep README preference docs explicit about precedence (`--preferences` > env > default) and what each command consumes.
 - For `cli:list plans --detail`, render entries grouped by `dayIndex` and ordered by `MEAL_TYPES` so ingest day mapping can be audited quickly.

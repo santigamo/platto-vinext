@@ -8,8 +8,25 @@ import {
   type PlanningDish,
   validateGeneratedPlan,
 } from "./utils/generatePlanner";
+import {
+  assertGeneratedPlanSlugsExist,
+  flattenGeneratedPlan,
+  generatedPlanSchema,
+  validateGeneratedPlanShape,
+} from "./utils/generateSchemas";
 import { askForConfirmation, parseGenerateArgs } from "./utils/io";
-import { loadPreferences } from "./utils/preferences";
+import { parseJsonObject } from "./utils/json";
+import { runLlm } from "./utils/llm";
+import {
+  appendPreferencesToSystemPrompt,
+  loadPreferences,
+  preferencesContextFor,
+} from "./utils/preferences";
+import { loadPrompt } from "./utils/prompts";
+import { MEAL_TYPES } from "./utils/schemas";
+
+const GENERATE_LLM_RETRIES = 2;
+const MAX_LLM_CANDIDATES = 180;
 
 async function main() {
   const args = parseGenerateArgs(
@@ -65,17 +82,25 @@ async function main() {
     .filter(Boolean)
     .join("; ");
 
-  const generatedEntries = buildWeeklyPlan({
-    dishes: candidates,
-    days: args.days,
-    variety: args.variety,
-    seed: `${args.weekStart}|${args.goal}|${args.variety}|${args.people}`,
-    notes,
-  });
-  validateGeneratedPlan(generatedEntries, args.days);
+  const generatedEntries = args.noLlm
+    ? generateWithFallbackPlanner({
+        candidates,
+        args,
+        notes,
+      })
+    : await generateWithLlm({
+        candidates,
+        args,
+        env,
+        notes,
+        hardRules: hard,
+        softRules: soft,
+        preferencesContext: preferencesContextFor("generate", preferences),
+      });
 
   printSummary({
     args,
+    mode: args.noLlm ? "algorithmic" : "llm",
     hardRulesCount: hard.length,
     softRulesCount: soft.length,
     preferenceHardRulesCount: hardFromPreferences.length,
@@ -96,7 +121,8 @@ async function main() {
     }
   }
 
-  const source = `generate:${args.weekStart}:${args.goal}:${args.variety}:people:${args.people}`;
+  const mode = args.noLlm ? "algo" : "llm";
+  const source = `generate:${mode}:${args.weekStart}:${args.goal}:${args.variety}:people:${args.people}`;
   const createdPlan = await convex.mutation(convexFunctions.dietPlans.create, {
     startDateISO: args.weekStart,
     tz: env.NUTRIPLAN_TZ,
@@ -122,6 +148,7 @@ async function main() {
 
 function printSummary(params: {
   args: ReturnType<typeof parseGenerateArgs>;
+  mode: "algorithmic" | "llm";
   hardRulesCount: number;
   softRulesCount: number;
   preferenceHardRulesCount: number;
@@ -131,6 +158,7 @@ function printSummary(params: {
   filteredCandidates: number;
   hardFilteringWarnings: string[];
 }) {
+  console.log(`Mode: ${params.mode}`);
   console.log(`Week start: ${params.args.weekStart}`);
   console.log(`Days: ${params.args.days}`);
   console.log(`People: ${params.args.people}`);
@@ -149,6 +177,249 @@ function printSummary(params: {
   for (const warning of params.hardFilteringWarnings) {
     console.log(`Warning: ${warning}`);
   }
+}
+
+function generateWithFallbackPlanner(params: {
+  candidates: PlanningDish[];
+  args: ReturnType<typeof parseGenerateArgs>;
+  notes: string;
+}) {
+  const generatedEntries = buildWeeklyPlan({
+    dishes: params.candidates,
+    days: params.args.days,
+    variety: params.args.variety,
+    seed: `${params.args.weekStart}|${params.args.goal}|${params.args.variety}|${params.args.people}`,
+    notes: params.notes,
+  });
+  validateGeneratedPlan(generatedEntries, params.args.days);
+  return generatedEntries;
+}
+
+async function generateWithLlm(params: {
+  candidates: PlanningDish[];
+  args: ReturnType<typeof parseGenerateArgs>;
+  env: ReturnType<typeof loadEnv>;
+  notes: string;
+  hardRules: string[];
+  softRules: string[];
+  preferencesContext: string;
+}) {
+  if (params.candidates.length === 0) {
+    throw new Error("Cannot generate with LLM without candidate dishes.");
+  }
+
+  const prompt = await loadPrompt("generate-plan.txt");
+  const promptWithPreferences = appendPreferencesToSystemPrompt(
+    prompt,
+    params.preferencesContext,
+  );
+
+  const candidatePool = selectCandidatesForLlm(params.candidates);
+  const dayRows = buildDayRows(
+    params.args.weekStart,
+    params.args.days,
+    params.env.NUTRIPLAN_TZ,
+  );
+  const userPrompt = buildGenerateUserPrompt({
+    args: params.args,
+    dayRows,
+    candidates: candidatePool,
+    hardRules: params.hardRules,
+    softRules: params.softRules,
+  });
+
+  const generatedPlan = await parsePlanWithRetries({
+    retries: GENERATE_LLM_RETRIES,
+    provider: params.env.LLM_PROVIDER,
+    apiKey: requireEnv(params.env.AI_GATEWAY_API_KEY, "AI_GATEWAY_API_KEY"),
+    model: params.env.LLM_MODEL,
+    baseUrl: params.env.AI_GATEWAY_BASE_URL,
+    systemPrompt: promptWithPreferences,
+    userPrompt,
+  });
+
+  validateGeneratedPlanShape(generatedPlan, params.args.days);
+  const candidateSlugSet = new Set(
+    candidatePool.map((candidate) => candidate.slug),
+  );
+  assertGeneratedPlanSlugsExist(generatedPlan, candidateSlugSet);
+
+  const candidateBySlug = new Map(
+    candidatePool.map((candidate) => [candidate.slug, candidate]),
+  );
+  const assignments = flattenGeneratedPlan(generatedPlan);
+  if (assignments.length === 0) {
+    throw new Error("LLM produced an empty plan with no dish assignments.");
+  }
+
+  return assignments.map((assignment) => {
+    const matched = candidateBySlug.get(assignment.dishSlug);
+    if (!matched) {
+      throw new Error(
+        `Generated plan references unknown slug "${assignment.dishSlug}" after validation.`,
+      );
+    }
+
+    return {
+      dayIndex: assignment.dayIndex,
+      mealType: assignment.mealType,
+      dishId: matched._id,
+      dishSlug: matched.slug,
+      dishName: matched.nameOriginal,
+      notes: params.notes,
+    };
+  });
+}
+
+async function parsePlanWithRetries(params: {
+  retries: number;
+  provider: string;
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  systemPrompt: string;
+  userPrompt: string;
+}) {
+  const attempts = params.retries + 1;
+  let lastError = "none";
+  let lastOutput = "";
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    const rawModelOutput = await runLlm({
+      provider: params.provider,
+      apiKey: params.apiKey,
+      model: params.model,
+      baseUrl: params.baseUrl,
+      systemPrompt: params.systemPrompt,
+      userPrompt: [
+        params.userPrompt,
+        attempt > 1 ? `Previous validation error: ${lastError}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    });
+    lastOutput = rawModelOutput;
+
+    try {
+      const parsedJson = parseJsonObject(rawModelOutput);
+      return generatedPlanSchema.parse(parsedJson);
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+      if (attempt === attempts) {
+        break;
+      }
+    }
+  }
+
+  throw new Error(
+    `Generate LLM output validation failed after ${attempts} attempts: ${lastError}. Last output: ${lastOutput.slice(0, 500)}`,
+  );
+}
+
+function selectCandidatesForLlm(candidates: PlanningDish[]): PlanningDish[] {
+  const sorted = candidates
+    .slice()
+    .sort((left, right) => left.slug.localeCompare(right.slug));
+  if (sorted.length <= MAX_LLM_CANDIDATES) {
+    return sorted;
+  }
+
+  console.log(
+    `[generate] Candidate pool truncated for LLM context: ${sorted.length} -> ${MAX_LLM_CANDIDATES}`,
+  );
+  return sorted.slice(0, MAX_LLM_CANDIDATES);
+}
+
+function buildGenerateUserPrompt(params: {
+  args: ReturnType<typeof parseGenerateArgs>;
+  dayRows: Array<{ dayIndex: number; dateISO: string; dayName: string }>;
+  candidates: PlanningDish[];
+  hardRules: string[];
+  softRules: string[];
+}) {
+  const dayLines = params.dayRows.map(
+    (day) => `${day.dayIndex} | ${day.dateISO} | ${day.dayName}`,
+  );
+  const candidateLines = params.candidates.map((dish) => {
+    const macros = dish.totalMacros
+      ? `${dish.totalMacros.calories}/${dish.totalMacros.protein}/${dish.totalMacros.carbs}/${dish.totalMacros.fat}`
+      : "na/na/na/na";
+    return `${dish.slug} | ${dish.nameOriginal} | mapped=${dish.mapped ? "yes" : "no"} | cal/pro/carb/fat=${macros}`;
+  });
+
+  return [
+    "PARAMS",
+    `days=${params.args.days}`,
+    `goal=${params.args.goal}`,
+    `people=${params.args.people}`,
+    `variety=${params.args.variety}`,
+    "",
+    "CALENDAR (dayIndex | dateISO | dayName)",
+    ...dayLines,
+    "",
+    "MEAL_TYPES",
+    ...MEAL_TYPES,
+    "",
+    "HARD_RULES (must follow)",
+    ...(params.hardRules.length > 0 ? params.hardRules : ["(none)"]),
+    "",
+    "SOFT_RULES (optimize for these when possible)",
+    ...(params.softRules.length > 0 ? params.softRules : ["(none)"]),
+    "",
+    "CANDIDATE_DISHES (slug | name | mapped | macros)",
+    ...candidateLines,
+    "",
+    "OUTPUT_INSTRUCTIONS",
+    '- Return ONLY a JSON object with shape {"days":[...]}',
+    "- Use only slugs from CANDIDATE_DISHES",
+    "- Include all dayIndex values from 0 to days-1 exactly once",
+    "- Include all MEAL_TYPES keys in each day object",
+    "- Use an empty array only when user preference explicitly requests free/no-plan meal slot",
+  ].join("\n");
+}
+
+function buildDayRows(
+  weekStartISO: string,
+  days: number,
+  timeZone: string,
+): Array<{ dayIndex: number; dateISO: string; dayName: string }> {
+  const [year, month, day] = weekStartISO.split("-").map(Number);
+  const baseMs = Date.UTC(year, month - 1, day, 12, 0, 0);
+
+  return Array.from({ length: days }, (_, dayIndex) => {
+    const current = new Date(baseMs + dayIndex * 24 * 60 * 60 * 1000);
+    return {
+      dayIndex,
+      dateISO: formatDateInTimeZone(current, timeZone),
+      dayName: formatDayNameInTimeZone(current, timeZone),
+    };
+  });
+}
+
+function formatDateInTimeZone(date: Date, timeZone: string): string {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const parts = formatter.formatToParts(date);
+  const year = parts.find((part) => part.type === "year")?.value;
+  const month = parts.find((part) => part.type === "month")?.value;
+  const day = parts.find((part) => part.type === "day")?.value;
+  if (!year || !month || !day) {
+    throw new Error(`Cannot format date in timezone ${timeZone}`);
+  }
+  return `${year}-${month}-${day}`;
+}
+
+function formatDayNameInTimeZone(date: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat("es-ES", {
+    timeZone,
+    weekday: "long",
+  })
+    .format(date)
+    .toLowerCase();
 }
 
 function dedupeRules(rules: string[]): string[] {

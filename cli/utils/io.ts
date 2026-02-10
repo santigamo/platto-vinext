@@ -28,6 +28,7 @@ export type GenerateCliArgs = {
   goal: "maintain" | "cut" | "bulk";
   variety: "conservative" | "balanced" | "aggressive";
   weekStart: string;
+  noLlm: boolean;
   allowUnmapped: boolean;
   yes: boolean;
   excludeIngredient: string[];
@@ -237,6 +238,7 @@ export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
     goal: "maintain",
     variety: "conservative",
     weekStart: "",
+    noLlm: false,
     allowUnmapped: false,
     yes: false,
     excludeIngredient: [],
@@ -295,6 +297,9 @@ export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
       }
       case "--week-start":
         parsed.weekStart = readValue("--week-start");
+        break;
+      case "--no-llm":
+        parsed.noLlm = true;
         break;
       case "--allow-unmapped":
         parsed.allowUnmapped = true;

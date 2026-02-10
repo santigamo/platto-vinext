@@ -80,7 +80,7 @@ export async function loadPreferences(
   const sections = {
     global: extractMarkdownSection(limited.text, "Global"),
     bootstrap: extractMarkdownSection(limited.text, "Bootstrap (LLM)"),
-    generate: extractMarkdownSection(limited.text, "Generate (No-LLM)"),
+    generate: extractGenerateSection(limited.text),
   };
 
   const generate = parseGeneratePreferencesFromSection(
@@ -99,15 +99,21 @@ export async function loadPreferences(
 }
 
 export function preferencesContextFor(
-  scope: "bootstrap" | "ingest",
+  scope: "bootstrap" | "ingest" | "generate",
   preferences: LoadedPreferences,
 ): string {
   const blocks: string[] = [];
   if (preferences.sections.global) {
     blocks.push(`Global\n${preferences.sections.global}`);
   }
-  if (preferences.sections.bootstrap) {
+  if (
+    (scope === "bootstrap" || scope === "ingest") &&
+    preferences.sections.bootstrap
+  ) {
     blocks.push(`Bootstrap (LLM)\n${preferences.sections.bootstrap}`);
+  }
+  if (scope === "generate" && preferences.sections.generate) {
+    blocks.push(`Generate\n${preferences.sections.generate}`);
   }
 
   if (blocks.length === 0) {
@@ -209,6 +215,14 @@ function extractMarkdownSection(markdown: string, heading: string): string {
   const nextHeading = /^##\s+/m.exec(rest);
   const section = rest.slice(0, nextHeading?.index ?? rest.length);
   return section.trim();
+}
+
+function extractGenerateSection(markdown: string): string {
+  const generateSection = extractMarkdownSection(markdown, "Generate");
+  if (generateSection) {
+    return generateSection;
+  }
+  return extractMarkdownSection(markdown, "Generate (No-LLM)");
 }
 
 function applyDeterministicLimit(

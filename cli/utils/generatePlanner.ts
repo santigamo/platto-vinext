@@ -7,6 +7,12 @@ export type PlanningDish = {
   slug: string;
   mapped: boolean;
   ingredientSlugs: string[];
+  totalMacros?: {
+    calories: number;
+    protein: number;
+    carbs: number;
+    fat: number;
+  };
 };
 
 export type PlanVariety = "conservative" | "balanced" | "aggressive";

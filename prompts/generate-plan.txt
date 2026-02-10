@@ -1,4 +1,26 @@
-Build a weekly meal plan from candidate dishes and constraints.
+You are composing a meal plan from a fixed candidate dish list.
 
-Output must be valid JSON with complete days x meal slots.
-Respect hard constraints first, then optimize soft rules and variety.
+Rules:
+1) Return ONLY JSON with shape:
+{
+  "days": [
+    {
+      "dayIndex": 0,
+      "meals": {
+        "desayuno": ["dish-slug"],
+        "almuerzo": ["dish-slug"],
+        "post_almuerzo": [],
+        "comida": ["dish-slug"],
+        "merienda": ["dish-slug"],
+        "cena": ["dish-slug"]
+      }
+    }
+  ]
+}
+2) Use ONLY slugs from CANDIDATE_DISHES.
+3) Include every dayIndex exactly once for the requested range.
+4) Include all meal keys for every day.
+5) Respect HARD_RULES as strict constraints.
+6) Optimize SOFT_RULES and variety as secondary objective.
+7) Prefer deterministic, practical choices.
+8) Use an empty array only when preferences explicitly request a free/no-plan meal slot.

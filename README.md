@@ -16,7 +16,7 @@ Foto de dieta
 2. bootstrap  ->  LLM  ->  ingredientes y macros por plato
     |
     v
-3. generate   ->  algoritmo  ->  plan semanal activo
+3. generate   ->  filtro + LLM  ->  plan semanal activo
     |
     v
 4. shopping   ->  agregacion  ->  lista de compra
@@ -56,22 +56,26 @@ cp data/preferences.example.md data/preferences.md
 - Resolucion de archivo (prioridad): `--preferences` > `NUTRIPLAN_PREFERENCES` > `data/preferences.md`.
 - Si el archivo no existe, el flujo sigue igual que hoy (fallback seguro a preferencias vacias).
 - Para controlar tokens, el loader aplica limite determinista: primeras 120 lineas y despues primeros 6000 caracteres (con aviso en logs si truncó).
-- `generate` no parsea markdown libre: solo lee el bloque ````yaml` en la seccion `## Generate (No-LLM)` (`hard`, `soft`, `substitutions`, `avoid`).
+- `generate` usa `Global` + `Generate` como contexto LLM y sigue leyendo el bloque `yaml` para reglas estructuradas (`hard`, `soft`, `substitutions`, `avoid`).
+- Compatibilidad: si el archivo aun usa `## Generate (No-LLM)`, se sigue parseando igual.
 
 #### Como se usa en cada comando
 
 - `cli:ingest`: inyecta `Global` + `Bootstrap (LLM)` dentro del system prompt (delimitado con `[USER_PREFERENCES_BEGIN] ... [USER_PREFERENCES_END]`).
 - `cli:bootstrap`: igual que ingest, usa `Global` + `Bootstrap (LLM)` para guiar nombres/sustituciones.
-- `cli:generate`: ignora el markdown libre y solo aplica el bloque YAML de `## Generate (No-LLM)`:
+- `cli:generate` (modo LLM por defecto):
+  - usa texto libre de `Global` + `Generate` como contexto del prompt.
+  - aplica el bloque YAML de `Generate`:
   - `hard`: se suma como reglas duras.
   - `soft`: se suma como reglas blandas.
   - `avoid`: se convierte a reglas duras tipo `evitar X`.
   - `substitutions`: se carga pero actualmente solo se informa en logs (no altera el planner en esta iteracion).
+- `--no-llm`: activa el planner algorítmico legacy (determinista) sin llamada a LLM.
 
 #### Formato recomendado
 
 - Mantener frases cortas y concretas (producto preferido, marca/corte, sustitucion exacta).
-- Poner reglas deterministas de planner en YAML, no en texto libre.
+- Poner restricciones deterministas en YAML y usar texto libre para reglas semanticas (ej. "domingo comida libre").
 - Evitar contradicciones internas (por ejemplo pedir a la vez `kefir` y `sin lacteos`).
 
 Ejemplo de bloque YAML valido:
@@ -138,6 +142,7 @@ pnpm cli:bootstrap --dish "Hamburguesas de ternera"
 
 ```bash
 pnpm cli:generate --week-start 2026-02-10 --days 5 --people 2 --goal maintain --variety balanced
+pnpm cli:generate --week-start 2026-02-10 --days 5 --no-llm
 ```
 
 | Flag | Descripcion |
@@ -149,6 +154,7 @@ pnpm cli:generate --week-start 2026-02-10 --days 5 --people 2 --goal maintain --
 | `--variety conservative\|balanced\|aggressive` | Nivel de variedad |
 | `--allow-unmapped` | Incluir platos sin ingredientes mapeados |
 | `--exclude-ingredient "nombre"` | Excluir platos con ese ingrediente |
+| `--no-llm` | Usar planner algorítmico (fallback sin LLM) |
 | `--yes` | Salta confirmacion |
 | `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |
 

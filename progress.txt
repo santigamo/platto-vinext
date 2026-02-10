@@ -9,7 +9,7 @@ Started: 2026-02-09
 - Ingest re-runs should upsert plans by source and replace plan entries atomically to avoid duplicate weekly rows.
 - Validate LLM output with strict schema + retries before writing any records.
 - Bootstrap ingredient payloads must use a closed vocabulary for units (`g|ml|unidad`) and categories to keep downstream shopping logic predictable.
-- Before persisting generated plans, validate full day/meal coverage and keep plan creation atomic (`dietPlans.create` + `dietPlanEntries.replaceForPlan`).
+- Before persisting generated plans, validate day-index coverage and meal-key completeness, and keep plan creation atomic (`dietPlans.create` + `dietPlanEntries.replaceForPlan`).
 - Shopping aggregation should sum by `ingredientSlug + unit`, round by configured steps, then convert large quantities (`g->kg`, `ml->L`).
 - CLI inspection flows should rely on dedicated Convex `list`/`listRecent` queries to keep stats consistent and avoid duplicated DB logic.
 - Shared LLM output parsing lives in `cli/utils/json.ts`; do not duplicate `parseJsonObject` in individual CLI scripts.
@@ -19,7 +19,7 @@ Started: 2026-02-09
 - Reuse `shared/normalize.ts` from both `cli/` and `convex/`; avoid CLI imports from `convex/lib/*`.
 - For Mistral Basic OCR, parse only `pages[].markdown` as extracted text (no legacy `text` fallback path).
 - Preferences memory must be optional: missing `data/preferences.md` is a safe no-op for ingest/bootstrap/generate.
-- For `generate`, parse only fenced YAML inside `## Generate (No-LLM)` (`hard`, `soft`, `substitutions`, `avoid`), never free-form markdown heuristics.
+- For `generate`, parse only fenced YAML for deterministic rules (`hard`, `soft`, `substitutions`, `avoid`) and use free-form `Global` + `Generate` text only as bounded LLM context.
 - Always bound preference context sent to LLM with deterministic truncation (first N lines, then N chars) and warn in CLI logs.
 - For plan auditing, `cli:list plans --detail` should print by `dayIndex` and `MEAL_TYPES` order with resolved dish names.
 
@@ -355,4 +355,32 @@ Started: 2026-02-09
 - **Learnings for future iterations:**
   - Keep list command flags resource-scoped (`--detail` for plans only) to prevent ambiguous CLI behavior.
   - Plan-detail output is most useful when normalized to a fixed meal-order grid, not raw entry order.
+---
+
+## [2026-02-10 19:26 CET] - [Hybrid LLM Generate]
+- Replaced `cli:generate` default planner flow with hybrid composition: deterministic hard-rule filtering + LLM plan composition + strict schema/retry validation + slug whitelist enforcement.
+- Kept deterministic fallback path with new `--no-llm` flag; fallback still uses `buildWeeklyPlan` + `validateGeneratedPlan` unchanged.
+- Added dedicated LLM generate schema/utilities (`generatedPlanSchema`, day-index coverage checks, slug-existence checks, flattening into persisted plan entries).
+- Extended preferences behavior for generate: supports `## Generate` (with backward compatibility for `## Generate (No-LLM)`), keeps YAML-only deterministic parsing, and injects `Global + Generate` free text as bounded LLM context.
+- Rewrote `prompts/generate-plan.txt` with explicit JSON contract and constraints; updated README and preferences example docs for LLM-first generate and `--no-llm` fallback.
+- Added tests for generate schema validation, generate arg parsing (`--no-llm`), and preferences generate-context compatibility.
+- Files changed:
+  - cli/generate.ts
+  - cli/utils/generateSchemas.ts
+  - cli/utils/generateSchemas.test.ts
+  - cli/utils/generatePlanner.ts
+  - cli/utils/io.ts
+  - cli/utils/io.generate.test.ts
+  - cli/utils/preferences.ts
+  - cli/utils/preferences.test.ts
+  - prompts/generate-plan.txt
+  - data/preferences.example.md
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - `dietPlanEntries` can represent multi-dish meals without schema migration by inserting multiple rows for the same `dayIndex + mealType`; `cli:list plans --detail` and `cli:shopping` already handle this naturally.
+  - For weekday-specific preferences (e.g. Sunday), pass explicit `dayIndex/dateISO/dayName` calendar context derived from `--week-start`; do not assume fixed weekday mapping for `dayIndex`.
+  - Keep LLM generate outputs bounded by deterministic candidate caps and strict post-parse guards (days coverage + candidate slug whitelist) before DB writes.
 ---

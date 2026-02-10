@@ -36,7 +36,7 @@ describe("loadPreferences", () => {
     expect(result.generate.hard).toEqual([]);
   });
 
-  it("loads sections and parse generate YAML block", async () => {
+  it("loads sections and parse generate YAML block from Generate section", async () => {
     const tempDir = await mkdtemp(path.join(os.tmpdir(), "prefs-"));
     tempDirs.push(tempDir);
     const filePath = path.join(tempDir, "preferences.md");
@@ -52,7 +52,7 @@ describe("loadPreferences", () => {
         "## Bootstrap (LLM)",
         "- preferir kefir",
         "",
-        "## Generate (No-LLM)",
+        "## Generate",
         "```yaml",
         "hard:",
         '  - "Sin lactosa"',
@@ -76,6 +76,29 @@ describe("loadPreferences", () => {
     expect(result.generate.soft).toEqual(["Priorizar cenas ligeras"]);
     expect(result.generate.substitutions["yogur natural"]).toBe("kefir");
     expect(result.generate.avoid).toEqual(["higado"]);
+  });
+
+  it("keeps backward compatibility with Generate (No-LLM) section", async () => {
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), "prefs-"));
+    tempDirs.push(tempDir);
+    const filePath = path.join(tempDir, "preferences.md");
+
+    await writeFile(
+      filePath,
+      [
+        "# Preferences",
+        "",
+        "## Generate (No-LLM)",
+        "```yaml",
+        "hard:",
+        '  - "Sin gluten"',
+        "```",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const result = await loadPreferences({ pathOverride: filePath });
+    expect(result.generate.hard).toEqual(["Sin gluten"]);
   });
 
   it("applies deterministic truncation with warning", async () => {
@@ -135,5 +158,30 @@ describe("preferencesContextFor", () => {
     expect(context).toContain("[USER_PREFERENCES_END]");
     expect(composed).toContain("BASE");
     expect(composed).toContain("Bootstrap (LLM)");
+  });
+
+  it("includes Global + Generate for generate scope", async () => {
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), "prefs-"));
+    tempDirs.push(tempDir);
+    const filePath = path.join(tempDir, "preferences.md");
+    await writeFile(
+      filePath,
+      [
+        "## Global",
+        "- G1",
+        "",
+        "## Generate",
+        "- Los domingos comida libre",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const loaded = await loadPreferences({ pathOverride: filePath });
+    const context = preferencesContextFor("generate", loaded);
+
+    expect(context).toContain("Global");
+    expect(context).toContain("Generate");
+    expect(context).toContain("domingos comida libre");
+    expect(context).not.toContain("Bootstrap (LLM)");
   });
 });
