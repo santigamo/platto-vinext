@@ -45,6 +45,7 @@ export type ShoppingCliArgs = {
 export type ListCliArgs = {
   resource: "dishes" | "plans" | "rules" | "ingredients" | "stats";
   unmapped: boolean;
+  detail: boolean;
   limit: number;
 };
 
@@ -396,7 +397,7 @@ export function parseShoppingArgs(argv: string[]): ShoppingCliArgs {
 export function parseListArgs(argv: string[]): ListCliArgs {
   if (argv.length === 0) {
     throw new Error(
-      "Usage: pnpm cli:list -- <dishes|plans|rules|ingredients|stats> [--unmapped] [--limit N]",
+      "Usage: pnpm cli:list -- <dishes|plans|rules|ingredients|stats> [--unmapped] [--detail] [--limit N]",
     );
   }
 
@@ -412,6 +413,7 @@ export function parseListArgs(argv: string[]): ListCliArgs {
   const parsed: ListCliArgs = {
     resource: resourceRaw as ListCliArgs["resource"],
     unmapped: false,
+    detail: false,
     limit: 20,
   };
 
@@ -422,6 +424,9 @@ export function parseListArgs(argv: string[]): ListCliArgs {
     switch (flag) {
       case "--unmapped":
         parsed.unmapped = true;
+        break;
+      case "--detail":
+        parsed.detail = true;
         break;
       case "--limit": {
         const value = inlineValue ?? rest[i + 1];
@@ -445,6 +450,9 @@ export function parseListArgs(argv: string[]): ListCliArgs {
 
   if (parsed.unmapped && parsed.resource !== "dishes") {
     throw new Error("--unmapped is only valid for the dishes resource");
+  }
+  if (parsed.detail && parsed.resource !== "plans") {
+    throw new Error("--detail is only valid for the plans resource");
   }
 
   return parsed;

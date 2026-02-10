@@ -131,3 +131,4 @@ If no browser tools are available, note in your progress report that manual brow
 - `generate` must read only the fenced `yaml` block inside `## Generate (No-LLM)`; do not parse free-form markdown heuristically.
 - Always bound preferences context before sending to LLM (line/char deterministic truncation + warning logs).
 - Keep README preference docs explicit about precedence (`--preferences` > env > default) and what each command consumes.
+- For `cli:list plans --detail`, render entries grouped by `dayIndex` and ordered by `MEAL_TYPES` so ingest day mapping can be audited quickly.

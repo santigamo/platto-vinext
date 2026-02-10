@@ -177,6 +177,7 @@ pnpm cli:list dishes --unmapped
 pnpm cli:list ingredients
 pnpm cli:list rules
 pnpm cli:list plans
+pnpm cli:list plans --detail
 pnpm cli:list stats
 ```
 
@@ -184,6 +185,7 @@ pnpm cli:list stats
 |------|-------------|
 | `--limit N` | Limitar resultados (default 20) |
 | `--unmapped` | Solo para `dishes`: sin ingredientes mapeados |
+| `--detail` | Solo para `plans`: imprime plan dia/comida con platos |
 
 ## Desarrollo
 
@@ -191,7 +193,7 @@ pnpm cli:list stats
 pnpm convex:dev     # Convex en modo desarrollo
 pnpm typecheck      # Verificar tipos
 pnpm lint           # Biome
-pnpm test           # Vitest (30 tests)
+pnpm test           # Vitest (32 tests)
 ```
 
 ## Estructura del proyecto

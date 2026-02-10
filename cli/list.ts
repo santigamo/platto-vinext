@@ -1,6 +1,7 @@
 import { convexFunctions, createConvexClient } from "./utils/convex";
 import { loadEnv, requireEnv } from "./utils/env";
 import { parseListArgs } from "./utils/io";
+import { MEAL_TYPES } from "./utils/schemas";
 
 async function main() {
   const args = parseListArgs(process.argv.slice(2).filter((a) => a !== "--"));
@@ -62,6 +63,10 @@ async function main() {
         console.log(
           `- [${plan.active ? "active" : "inactive"}] ${plan.startDateISO} ${plan.tz} source=${plan.source}`,
         );
+        if (!args.detail) {
+          continue;
+        }
+        await printPlanDetail(convex, plan._id);
       }
       return;
     }
@@ -107,6 +112,67 @@ async function main() {
         }
       }
       return;
+    }
+  }
+}
+
+const DAY_NAMES_ES = [
+  "lunes",
+  "martes",
+  "miercoles",
+  "jueves",
+  "viernes",
+  "sabado",
+  "domingo",
+] as const;
+
+async function printPlanDetail(
+  convex: ReturnType<typeof createConvexClient>,
+  planId: string,
+) {
+  const entries = await convex.query(
+    convexFunctions.dietPlanEntries.listByPlan,
+    {
+      planId,
+    },
+  );
+
+  if (entries.length === 0) {
+    console.log("  detail: no entries");
+    return;
+  }
+
+  const dishIds = [...new Set(entries.map((entry) => entry.dishId))];
+  const dishes = await Promise.all(
+    dishIds.map((dishId) =>
+      convex.query(convexFunctions.dishes.getById, { dishId }),
+    ),
+  );
+  const dishNameById = new Map(
+    dishes
+      .filter((dish): dish is NonNullable<typeof dish> => dish !== null)
+      .map((dish) => [dish._id, dish.nameOriginal]),
+  );
+
+  const dayIndexes = [...new Set(entries.map((entry) => entry.dayIndex))].sort(
+    (a, b) => a - b,
+  );
+
+  for (const dayIndex of dayIndexes) {
+    const dayName = DAY_NAMES_ES[dayIndex] ?? "dia_desconocido";
+    console.log(`  day ${dayIndex} (${dayName})`);
+
+    for (const mealType of MEAL_TYPES) {
+      const mealEntries = entries.filter(
+        (entry) => entry.dayIndex === dayIndex && entry.mealType === mealType,
+      );
+
+      const dishNames = mealEntries.map(
+        (entry) =>
+          dishNameById.get(entry.dishId) ?? `[missing:${entry.dishId}]`,
+      );
+      const rendered = dishNames.length > 0 ? dishNames.join(" | ") : "(empty)";
+      console.log(`    - ${mealType}: ${rendered}`);
     }
   }
 }

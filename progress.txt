@@ -21,6 +21,7 @@ Started: 2026-02-09
 - Preferences memory must be optional: missing `data/preferences.md` is a safe no-op for ingest/bootstrap/generate.
 - For `generate`, parse only fenced YAML inside `## Generate (No-LLM)` (`hard`, `soft`, `substitutions`, `avoid`), never free-form markdown heuristics.
 - Always bound preference context sent to LLM with deterministic truncation (first N lines, then N chars) and warn in CLI logs.
+- For plan auditing, `cli:list plans --detail` should print by `dayIndex` and `MEAL_TYPES` order with resolved dish names.
 
 ## Key Files
 - db/schema.ts
@@ -336,4 +337,22 @@ Started: 2026-02-09
   - progress.txt
 - **Learnings for future iterations:**
   - Keep docs for preference systems operationally explicit (resolution order + scope per command) to avoid user misconfiguration.
+---
+
+## [2026-02-10 19:06 CET] - [List plans detail output]
+- Added `--detail` support to `cli:list` for `plans` resource, with strict flag validation (`--detail` only valid for `plans`).
+- Implemented detailed plan rendering grouped by day index and meal order (`desayuno` -> `cena`) including resolved dish names for each meal slot.
+- Extended list argument tests to cover `--detail` happy path and invalid-resource usage.
+- Updated README list usage examples to include `pnpm cli:list plans --detail`.
+- Files changed:
+  - cli/utils/io.ts
+  - cli/utils/io.list.test.ts
+  - cli/list.ts
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - Keep list command flags resource-scoped (`--detail` for plans only) to prevent ambiguous CLI behavior.
+  - Plan-detail output is most useful when normalized to a fixed meal-order grid, not raw entry order.
 ---
