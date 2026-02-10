@@ -19,6 +19,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@mistralai/mistralai": "^1.14.0",
     "convex": "^1.31.7",
     "dotenv": "^17.2.4",
     "next": "16.1.6",

@@ -17,6 +17,7 @@ Started: 2026-02-09
 - Keep provider adapters under `cli/providers/{ocr,llm}` and keep `cli/utils/ocr.ts` + `cli/utils/llm.ts` as thin routing layers.
 - In ingest, map `--prompt-version` to `prompts/parse-diet-image.<version>.txt` and persist the prompt hash in `imports.promptHash`.
 - Reuse `shared/normalize.ts` from both `cli/` and `convex/`; avoid CLI imports from `convex/lib/*`.
+- For Mistral Basic OCR, parse only `pages[].markdown` as extracted text (no legacy `text` fallback path).
 
 ## Key Files
 - db/schema.ts
@@ -253,4 +254,40 @@ Started: 2026-02-09
   - Keep provider-specific HTTP logic out of CLI scripts; use registry-based provider resolution so swapping OCR/LLM backends is a file-level change.
   - Tie prompt version flags to concrete prompt files and persist prompt hash metadata to keep historical imports auditable.
   - Shared low-level text normalization belongs in `shared/` when both Convex functions and CLI need identical slug rules.
+---
+
+## [2026-02-10 15:00 CET] - [Mistral OCR doc alignment]
+- Reviewed `cli/providers/ocr/mistral.ts` against Mistral Basic OCR docs and simplified extraction flow to prioritize canonical `pages[].markdown`.
+- Added explicit `includeImageBase64: false` to reduce payload size and added `.avif` MIME support in OCR input handling.
+- Removed legacy fallback paths and kept OCR extraction strict on `pages[].markdown`.
+- Files changed:
+  - cli/providers/ocr/mistral.ts
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - Mistral OCR responses should be treated as page-based markdown (`pages[].markdown`) without legacy text fallbacks.
+  - Passing `include_image_base64: false` avoids unnecessary response bloat when only OCR text is needed.
+---
+
+## [2026-02-10 15:00 CET] - [Mistral SDK migration]
+- Migrated Mistral OCR adapter from manual `fetch` to official SDK `@mistralai/mistralai` (`client.ocr.process`) and removed custom endpoint plumbing.
+- Removed `MISTRAL_OCR_BASE_URL` from env configuration and OCR input types; provider now uses official Mistral endpoint via SDK defaults.
+- Enforced strict OCR parsing from `pages[].markdown` only (no legacy fallback path).
+- Files changed:
+  - package.json
+  - pnpm-lock.yaml
+  - cli/providers/ocr/mistral.ts
+  - cli/providers/ocr/types.ts
+  - cli/utils/ocr.ts
+  - cli/ingest.ts
+  - cli/utils/env.ts
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+  - roadmap.md
+- **Learnings for future iterations:**
+  - Prefer official provider SDKs for core integrations to reduce handwritten HTTP/parsing maintenance.
+  - Keep OCR env surface minimal (`MISTRAL_API_KEY`, `MISTRAL_OCR_MODEL`) when provider SDK already defines stable API routing.
 ---

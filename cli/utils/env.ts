@@ -6,7 +6,6 @@ type NutriPlanEnv = {
   OCR_PROVIDER: string;
   MISTRAL_API_KEY?: string;
   MISTRAL_OCR_MODEL: string;
-  MISTRAL_OCR_BASE_URL: string;
   LLM_PROVIDER: string;
   AI_GATEWAY_API_KEY?: string;
   AI_GATEWAY_BASE_URL: string;
@@ -18,13 +17,11 @@ loadDotenv();
 
 export function loadEnv(): NutriPlanEnv {
   return {
-    CONVEX_URL: process.env.CONVEX_URL,
+    CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
     NUTRIPLAN_TZ: process.env.NUTRIPLAN_TZ ?? "Europe/Madrid",
     OCR_PROVIDER: process.env.OCR_PROVIDER ?? "mistral",
     MISTRAL_API_KEY: process.env.MISTRAL_API_KEY,
     MISTRAL_OCR_MODEL: process.env.MISTRAL_OCR_MODEL ?? "mistral-ocr-latest",
-    MISTRAL_OCR_BASE_URL:
-      process.env.MISTRAL_OCR_BASE_URL ?? "https://api.mistral.ai/v1/ocr",
     LLM_PROVIDER: process.env.LLM_PROVIDER ?? "vercel_ai_gateway",
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
     AI_GATEWAY_BASE_URL:

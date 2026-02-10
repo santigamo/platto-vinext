@@ -57,6 +57,8 @@ pnpm cli:ingest -- data/diets/dieta-01.jpg --dry-run
 pnpm cli:ingest -- data/diets/dieta-01.jpg --yes
 ```
 
+Formatos de imagen probados para OCR: `.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`.
+
 | Flag | Descripcion |
 |------|-------------|
 | `--dry-run` | No escribe en DB |

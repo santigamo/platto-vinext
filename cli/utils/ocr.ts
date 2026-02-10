@@ -10,7 +10,6 @@ export async function runOcr(input: OcrInput): Promise<string> {
   return await provider.extractText({
     apiKey: input.apiKey,
     model: input.model,
-    endpoint: input.endpoint,
     imagePath: input.imagePath,
   });
 }

@@ -74,3 +74,23 @@ pnpm cli:profile -- --import data/mi-perfil.json
 ### Prioridad
 
 Alta - es la funcionalidad que mas impacto tiene en la experiencia de uso diario.
+
+---
+
+## Precios de Mercadona (backlog — fase 2+)
+
+**Objetivo**: estimar el coste real de la lista de la compra semanal usando precios de Mercadona ("tu dieta semanal por 45€").
+
+### Por que no ahora
+
+- Mercadona **no tiene API publica**; habria que hacer scraping, que se rompe constantemente con cambios de frontend.
+- Requiere mantenimiento continuo del scraper y un pipeline de actualizacion de precios.
+- No tiene sentido invertir aqui hasta que el core (ingest → generate → shopping) funcione de forma solida.
+
+### Potencial
+
+Alto — es un feature con mucho potencial de diferenciacion. Pocos competidores ofrecen presupuesto real vinculado a un supermercado concreto.
+
+### Prioridad
+
+Baja (backlog) — no tocar hasta que el flujo principal este estable y las preferencias de usuario esten implementadas.

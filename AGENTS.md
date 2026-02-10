@@ -126,3 +126,4 @@ If no browser tools are available, note in your progress report that manual brow
 - Keep OCR/LLM adapters in `cli/providers/{ocr,llm}` and keep `cli/utils/ocr.ts` + `cli/utils/llm.ts` as routing-only wrappers.
 - In ingest, `--prompt-version` must map to `prompts/parse-diet-image.<version>.txt`; persist prompt hash in `imports.promptHash` for reproducibility.
 - Use `shared/normalize.ts` for slug/normalization helpers consumed by both `cli/` and `convex/` (avoid importing normalize helpers from `convex/lib` inside CLI).
+- For Mistral OCR payload parsing, use only `pages[].markdown` as canonical output; do not add `text` fallbacks.

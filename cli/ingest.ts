@@ -58,7 +58,6 @@ async function main() {
     provider: env.OCR_PROVIDER,
     apiKey: requireEnv(env.MISTRAL_API_KEY, "MISTRAL_API_KEY"),
     model: env.MISTRAL_OCR_MODEL,
-    endpoint: env.MISTRAL_OCR_BASE_URL,
     imagePath,
   });
 
