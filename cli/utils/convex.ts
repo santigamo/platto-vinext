@@ -6,6 +6,13 @@ export function createConvexClient(url: string): ConvexHttpClient {
 }
 
 export const convexFunctions = {
+  admin: {
+    wipeAll: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      Record<string, number>
+    >("admin:wipeAll"),
+  },
   imports: {
     getByImportKey: makeFunctionReference<
       "query",
@@ -128,6 +135,11 @@ export const convexFunctions = {
       },
       { ingredientId: string; slug: string; created: boolean }
     >("ingredients:upsert"),
+    deleteAll: makeFunctionReference<
+      "mutation",
+      Record<string, never>,
+      { deleted: number }
+    >("ingredients:deleteAll"),
   },
   dishIngredients: {
     listByDishWithIngredient: makeFunctionReference<
@@ -157,6 +169,11 @@ export const convexFunctions = {
       },
       { relationId: string; created: boolean }
     >("dishIngredients:upsert"),
+    deleteAllForDish: makeFunctionReference<
+      "mutation",
+      { dishId: string },
+      { deleted: number }
+    >("dishIngredients:deleteAllForDish"),
   },
   rules: {
     list: makeFunctionReference<

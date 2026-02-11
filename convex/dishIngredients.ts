@@ -28,6 +28,20 @@ export const listByDishWithIngredient = query({
   },
 });
 
+export const deleteAllForDish = mutation({
+  args: { dishId: v.id("dishes") },
+  handler: async (ctx, args) => {
+    const relations = await ctx.db
+      .query("dishIngredients")
+      .withIndex("by_dish", (q) => q.eq("dishId", args.dishId))
+      .collect();
+    for (const relation of relations) {
+      await ctx.db.delete(relation._id);
+    }
+    return { deleted: relations.length };
+  },
+});
+
 export const upsert = mutation({
   args: {
     dishId: v.id("dishes"),

@@ -171,7 +171,6 @@ function pipeToCommand(
 }
 
 main().catch((error) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`shopping failed: ${message}`);
+  console.error("shopping failed:", error instanceof Error ? error.stack ?? error.message : String(error));
   process.exitCode = 1;
 });

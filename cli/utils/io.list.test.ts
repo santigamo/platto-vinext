@@ -29,7 +29,13 @@ describe("parseListArgs", () => {
     expect(() => parseListArgs(["plans", "--unmapped"])).toThrowError();
   });
 
-  it("rejects --detail for non-plans resources", () => {
-    expect(() => parseListArgs(["dishes", "--detail"])).toThrowError();
+  it("supports dishes --detail", () => {
+    const args = parseListArgs(["dishes", "--detail"]);
+    expect(args.resource).toBe("dishes");
+    expect(args.detail).toBe(true);
+  });
+
+  it("rejects --detail for non-plans/dishes resources", () => {
+    expect(() => parseListArgs(["rules", "--detail"])).toThrowError();
   });
 });

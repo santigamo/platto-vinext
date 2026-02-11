@@ -27,6 +27,17 @@ export const list = query({
   },
 });
 
+export const deleteAll = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const all = await ctx.db.query("ingredients").collect();
+    for (const doc of all) {
+      await ctx.db.delete(doc._id);
+    }
+    return { deleted: all.length };
+  },
+});
+
 export const upsert = mutation({
   args: {
     name: v.string(),

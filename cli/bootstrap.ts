@@ -58,9 +58,15 @@ async function main() {
     }
   }
 
+  const activeRules = await convex.query(convexFunctions.rules.listActive, {});
+  const rulesContext =
+    activeRules.length > 0
+      ? `\n\nDiet rules (must be respected when choosing ingredients):\n${activeRules.map((r) => `- ${r.text}`).join("\n")}`
+      : "";
+
   const prompt = await loadPrompt("bootstrap-dish.txt");
   const promptWithPreferences = appendPreferencesToSystemPrompt(
-    prompt,
+    prompt + rulesContext,
     preferencesContextFor("bootstrap", preferences),
   );
   let processed = 0;
@@ -75,7 +81,6 @@ async function main() {
         provider: env.LLM_PROVIDER,
         apiKey: requireEnv(env.AI_GATEWAY_API_KEY, "AI_GATEWAY_API_KEY"),
         model: env.LLM_MODEL,
-        baseUrl: env.AI_GATEWAY_BASE_URL,
       });
 
       const finalPayload = await maybeEditPayload(payload, args.edit);
@@ -129,13 +134,13 @@ async function bootstrapDishWithRetries(params: {
   provider: string;
   apiKey: string;
   model: string;
-  baseUrl: string;
 }): Promise<BootstrapDishPayload> {
   const attempts = params.retries + 1;
   let lastError = "none";
   let lastOutput = "";
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    console.log(`  [bootstrap] LLM attempt ${attempt}/${attempts} for "${params.dishName}"...`);
     const userPrompt = [
       `Dish: ${params.dishName}`,
       "Return ONLY JSON with ingredients and totalMacros.",
@@ -144,14 +149,24 @@ async function bootstrapDishWithRetries(params: {
       .filter(Boolean)
       .join("\n");
 
-    const rawModelOutput = await runLlm({
-      provider: params.provider,
-      apiKey: params.apiKey,
-      model: params.model,
-      baseUrl: params.baseUrl,
-      systemPrompt: params.prompt,
-      userPrompt,
-    });
+    let rawModelOutput: string;
+    try {
+      rawModelOutput = await runLlm({
+        provider: params.provider,
+        apiKey: params.apiKey,
+        model: params.model,
+        systemPrompt: params.prompt,
+        userPrompt,
+      });
+    } catch (llmError) {
+      lastError =
+        llmError instanceof Error ? llmError.message : String(llmError);
+      console.error(`  [bootstrap] LLM call failed (attempt ${attempt}/${attempts}): ${lastError}`);
+      if (attempt === attempts) {
+        break;
+      }
+      continue;
+    }
     lastOutput = rawModelOutput;
 
     try {
@@ -159,6 +174,7 @@ async function bootstrapDishWithRetries(params: {
       return bootstrapDishSchema.parse(parsed);
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
+      console.error(`  [bootstrap] Validation failed (attempt ${attempt}/${attempts}): ${lastError}`);
       if (attempt === attempts) {
         break;
       }
@@ -220,7 +236,6 @@ async function persistDishBootstrap(
 }
 
 main().catch((error) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`bootstrap failed: ${message}`);
+  console.error("bootstrap failed:", error instanceof Error ? error.stack ?? error.message : String(error));
   process.exitCode = 1;
 });

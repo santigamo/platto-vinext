@@ -9,7 +9,6 @@ type NutriPlanEnv = {
   MISTRAL_OCR_MODEL: string;
   LLM_PROVIDER: string;
   AI_GATEWAY_API_KEY?: string;
-  AI_GATEWAY_BASE_URL: string;
   LLM_MODEL: string;
 };
 
@@ -26,9 +25,7 @@ export function loadEnv(): NutriPlanEnv {
     MISTRAL_OCR_MODEL: process.env.MISTRAL_OCR_MODEL ?? "mistral-ocr-latest",
     LLM_PROVIDER: process.env.LLM_PROVIDER ?? "vercel_ai_gateway",
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
-    AI_GATEWAY_BASE_URL:
-      process.env.AI_GATEWAY_BASE_URL ?? "https://ai-gateway.vercel.sh/v1",
-    LLM_MODEL: process.env.LLM_MODEL ?? "gemini-2.0-flash",
+    LLM_MODEL: process.env.LLM_MODEL ?? "google/gemini-2.0-flash",
   };
 }
 

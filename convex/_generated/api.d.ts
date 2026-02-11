@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
 import type * as dietPlanEntries from "../dietPlanEntries.js";
 import type * as dietPlans from "../dietPlans.js";
 import type * as dishIngredients from "../dishIngredients.js";
@@ -25,6 +26,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
   dietPlanEntries: typeof dietPlanEntries;
   dietPlans: typeof dietPlans;
   dishIngredients: typeof dishIngredients;

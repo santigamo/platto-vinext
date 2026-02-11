@@ -23,6 +23,26 @@ async function main() {
       );
       for (const dish of dishes) {
         console.log(`- ${dish.nameOriginal} [${dish.slug}]`);
+        if (args.detail) {
+          const relations = await convex.query(
+            convexFunctions.dishIngredients.listByDishWithIngredient,
+            { dishId: dish._id },
+          );
+          if (relations.length === 0) {
+            console.log("    (no ingredients)");
+          }
+          for (const rel of relations) {
+            const name = rel.ingredient?.name ?? "?";
+            console.log(`    ${rel.quantity} ${rel.unit} ${name}`);
+          }
+          const fullDish = (await convex.query(convexFunctions.dishes.getById, {
+            dishId: dish._id,
+          })) as { totalMacros?: { calories: number; protein: number; carbs: number; fat: number } } | null;
+          if (fullDish?.totalMacros) {
+            const m = fullDish.totalMacros;
+            console.log(`    macros: ${m.calories} kcal | P:${m.protein} C:${m.carbs} F:${m.fat}`);
+          }
+        }
       }
       return;
     }
@@ -178,7 +198,6 @@ async function printPlanDetail(
 }
 
 main().catch((error) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`list failed: ${message}`);
+  console.error("list failed:", error instanceof Error ? error.stack ?? error.message : String(error));
   process.exitCode = 1;
 });

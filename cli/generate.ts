@@ -233,7 +233,6 @@ async function generateWithLlm(params: {
     provider: params.env.LLM_PROVIDER,
     apiKey: requireEnv(params.env.AI_GATEWAY_API_KEY, "AI_GATEWAY_API_KEY"),
     model: params.env.LLM_MODEL,
-    baseUrl: params.env.AI_GATEWAY_BASE_URL,
     systemPrompt: promptWithPreferences,
     userPrompt,
   });
@@ -276,7 +275,6 @@ async function parsePlanWithRetries(params: {
   provider: string;
   apiKey: string;
   model: string;
-  baseUrl: string;
   systemPrompt: string;
   userPrompt: string;
 }) {
@@ -289,7 +287,6 @@ async function parsePlanWithRetries(params: {
       provider: params.provider,
       apiKey: params.apiKey,
       model: params.model,
-      baseUrl: params.baseUrl,
       systemPrompt: params.systemPrompt,
       userPrompt: [
         params.userPrompt,
@@ -439,7 +436,6 @@ function dedupeRules(rules: string[]): string[] {
 }
 
 main().catch((error) => {
-  const message = error instanceof Error ? error.message : String(error);
-  console.error(`generate failed: ${message}`);
+  console.error("generate failed:", error instanceof Error ? error.stack ?? error.message : String(error));
   process.exitCode = 1;
 });
