@@ -23,7 +23,6 @@ export type BootstrapCliArgs = {
 };
 
 export type GenerateCliArgs = {
-  days: number;
   people: number;
   goal: "maintain" | "cut" | "bulk";
   variety: "conservative" | "balanced" | "aggressive";
@@ -233,7 +232,6 @@ export function parseBootstrapArgs(argv: string[]): BootstrapCliArgs {
 
 export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
   const parsed: GenerateCliArgs = {
-    days: 5,
     people: 1,
     goal: "maintain",
     variety: "conservative",
@@ -261,14 +259,6 @@ export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
     };
 
     switch (flag) {
-      case "--days": {
-        const value = Number.parseInt(readValue("--days"), 10);
-        if (!Number.isFinite(value) || value <= 0 || value > 14) {
-          throw new Error("--days must be an integer between 1 and 14");
-        }
-        parsed.days = value;
-        break;
-      }
       case "--people": {
         const value = Number.parseInt(readValue("--people"), 10);
         if (!Number.isFinite(value) || value <= 0 || value > 20) {
@@ -323,6 +313,13 @@ export function parseGenerateArgs(argv: string[]): GenerateCliArgs {
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.weekStart)) {
     throw new Error("Missing or invalid --week-start (expected YYYY-MM-DD)");
+  }
+
+  const [year, month, day] = parsed.weekStart.split("-").map(Number);
+  const baseMs = Date.UTC(year, month - 1, day, 12, 0, 0);
+  const dayOfWeek = new Date(baseMs).getUTCDay(); // 0=Sun, 1=Mon, ...
+  if (dayOfWeek !== 1) {
+    throw new Error("--week-start must be a Monday (YYYY-MM-DD)");
   }
 
   return parsed;

@@ -28,6 +28,12 @@ import { MEAL_TYPES } from "./utils/schemas";
 
 const GENERATE_LLM_RETRIES = 2;
 const MAX_LLM_CANDIDATES = 180;
+const GENERATE_DAYS = 6;
+const DAY_PAIRS: ReadonlyArray<readonly [number, number]> = [
+  [0, 3],
+  [1, 4],
+  [2, 5],
+] as const;
 
 async function main() {
   const args = parseGenerateArgs(
@@ -75,6 +81,9 @@ async function main() {
   const hardFiltered = applyHardRuleFiltering(rawCandidates, hard);
   const candidates = hardFiltered.dishes;
   console.log(`[generate] ${rawCandidates.length} raw, ${candidates.length} after hard rules.`);
+  console.log(
+    `[generate] Day pairing: ${DAY_PAIRS.map(([a, b]) => `${a}=${b}`).join(", ")}`,
+  );
 
   const notes = [
     `goal=${args.goal}`,
@@ -123,7 +132,7 @@ async function main() {
 
   console.log("[generate] Saving plan...");
   const mode = args.noLlm ? "algo" : "llm";
-  const source = `generate:${mode}:${args.weekStart}:${args.goal}:${args.variety}:people:${args.people}`;
+  const source = `generate:${mode}:paired:${args.weekStart}:${args.goal}:${args.variety}:people:${args.people}`;
   const createdPlan = await convex.mutation(convexFunctions.dietPlans.create, {
     startDateISO: args.weekStart,
     tz: env.NUTRIPLAN_TZ,
@@ -162,7 +171,10 @@ function printSummary(params: {
 }) {
   console.log(`Mode: ${params.mode}`);
   console.log(`Week start: ${params.args.weekStart}`);
-  console.log(`Days: ${params.args.days}`);
+  console.log(`Days: ${GENERATE_DAYS}`);
+  console.log(
+    `Day pairing: ${DAY_PAIRS.map(([a, b]) => `${a}=${b}`).join(", ")}`,
+  );
   console.log(`People: ${params.args.people}`);
   console.log(`Goal: ${params.args.goal}`);
   console.log(`Variety: ${params.args.variety}`);
@@ -186,15 +198,16 @@ function generateWithFallbackPlanner(params: {
   args: ReturnType<typeof parseGenerateArgs>;
   notes: string;
 }) {
-  const generatedEntries = buildWeeklyPlan({
+  const baseEntries = buildWeeklyPlan({
     dishes: params.candidates,
-    days: params.args.days,
+    days: 3,
     variety: params.args.variety,
     seed: `${params.args.weekStart}|${params.args.goal}|${params.args.variety}|${params.args.people}`,
     notes: params.notes,
   });
-  validateGeneratedPlan(generatedEntries, params.args.days);
-  return generatedEntries;
+  const pairedEntries = applyDayPairingToEntries(baseEntries);
+  validateGeneratedPlan(pairedEntries, GENERATE_DAYS);
+  return pairedEntries;
 }
 
 async function generateWithLlm(params: {
@@ -219,7 +232,7 @@ async function generateWithLlm(params: {
   const candidatePool = selectCandidatesForLlm(params.candidates);
   const dayRows = buildDayRows(
     params.args.weekStart,
-    params.args.days,
+    GENERATE_DAYS,
     params.env.NUTRIPLAN_TZ,
   );
   const userPrompt = buildGenerateUserPrompt({
@@ -242,16 +255,17 @@ async function generateWithLlm(params: {
     console.log(`[generate] LLM reasoning:\n${reasoning}`);
   }
 
-  validateGeneratedPlanShape(generatedPlan, params.args.days);
+  validateGeneratedPlanShape(generatedPlan, GENERATE_DAYS);
   const candidateSlugSet = new Set(
     candidatePool.map((candidate) => candidate.slug),
   );
   assertGeneratedPlanSlugsExist(generatedPlan, candidateSlugSet);
+  const pairedPlan = applyDayPairingToPlan(generatedPlan);
 
   const candidateBySlug = new Map(
     candidatePool.map((candidate) => [candidate.slug, candidate]),
   );
-  const assignments = flattenGeneratedPlan(generatedPlan);
+  const assignments = flattenGeneratedPlan(pairedPlan);
   if (assignments.length === 0) {
     throw new Error("LLM produced an empty plan with no dish assignments.");
   }
@@ -354,13 +368,17 @@ function buildGenerateUserPrompt(params: {
 
   return [
     "PARAMS",
-    `days=${params.args.days}`,
+    `days=${GENERATE_DAYS}`,
     `goal=${params.args.goal}`,
     `people=${params.args.people}`,
     `variety=${params.args.variety}`,
     "",
     "CALENDAR (dayIndex | dateISO | dayName)",
     ...dayLines,
+    "",
+    "DAY_PAIRS (paired days must be identical for all meal types; same slugs, same order)",
+    ...DAY_PAIRS.map(([a, b]) => `${a} = ${b}`),
+    "NOTE: For dayIndex 2 and 5 (miercoles/sabado), aim for a more elaborate/richer dinner, but keep the pair identical.",
     "",
     "MEAL_TYPES",
     ...MEAL_TYPES,
@@ -425,6 +443,45 @@ function formatDayNameInTimeZone(date: Date, timeZone: string): string {
   })
     .format(date)
     .toLowerCase();
+}
+
+function applyDayPairingToEntries(entries: ReturnType<typeof buildWeeklyPlan>) {
+  const pairedEntries = entries.slice();
+  for (const entry of entries) {
+    if (entry.dayIndex >= 3) {
+      continue;
+    }
+    pairedEntries.push({ ...entry, dayIndex: entry.dayIndex + 3 });
+  }
+  return pairedEntries;
+}
+
+function applyDayPairingToPlan(plan: GeneratedPlan): GeneratedPlan {
+  const byDayIndex = new Map(plan.days.map((day) => [day.dayIndex, day]));
+
+  for (const [first, second] of DAY_PAIRS) {
+    const source = byDayIndex.get(first);
+    const target = byDayIndex.get(second);
+    if (!source || !target) {
+      throw new Error(
+        `Cannot apply day pairing: missing dayIndex ${!source ? first : second}`,
+      );
+    }
+    target.meals = cloneMeals(source.meals);
+  }
+
+  return plan;
+}
+
+function cloneMeals(meals: GeneratedPlan["days"][number]["meals"]) {
+  return {
+    desayuno: meals.desayuno.slice(),
+    almuerzo: meals.almuerzo.slice(),
+    post_almuerzo: meals.post_almuerzo.slice(),
+    comida: meals.comida.slice(),
+    merienda: meals.merienda.slice(),
+    cena: meals.cena.slice(),
+  };
 }
 
 function dedupeRules(rules: string[]): string[] {

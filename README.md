@@ -141,14 +141,13 @@ pnpm cli:bootstrap --dish "Hamburguesas de ternera"
 ### 3. Generar plan semanal
 
 ```bash
-pnpm cli:generate --week-start 2026-02-10 --days 5 --people 2 --goal maintain --variety balanced
-pnpm cli:generate --week-start 2026-02-10 --days 5 --no-llm
+pnpm cli:generate --week-start 2026-02-16 --people 2 --goal maintain --variety balanced
+pnpm cli:generate --week-start 2026-02-16 --no-llm
 ```
 
 | Flag | Descripcion |
 |------|-------------|
-| `--week-start YYYY-MM-DD` | Fecha de inicio (obligatorio) |
-| `--days N` | Dias a planificar (default 5, max 14) |
+| `--week-start YYYY-MM-DD` | Fecha de inicio (obligatorio, debe ser lunes) |
 | `--people N` | Personas (se guarda en el plan) |
 | `--goal maintain\|cut\|bulk` | Objetivo nutricional |
 | `--variety conservative\|balanced\|aggressive` | Nivel de variedad |
@@ -156,9 +155,11 @@ pnpm cli:generate --week-start 2026-02-10 --days 5 --no-llm
 | `--exclude-ingredient "nombre"` | Excluir platos con ese ingrediente |
 | `--no-llm` | Usar planner algorítmico (fallback sin LLM) |
 | `--yes` | Salta confirmacion |
+| `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |
+
+Siempre genera 6 dias (lun-sab) con pairing para meal prep: 0=3 (lun=jue), 1=4 (mar=vie), 2=5 (mie=sab).
 
 El modo LLM usa reasoning nativo del modelo (`reasoningEffort: low`) para mejorar la calidad del plan. El reasoning se persiste en el plan y se muestra con `cli:list plans`.
-| `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |
 
 ### 4. Generar lista de compra
 

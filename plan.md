@@ -276,11 +276,12 @@ Definicion de hecho:
 
 ### Interfaz CLI
 ```bash
-npx tsx cli/generate.ts --days 5 --people 1 --goal maintain --variety conservative --week-start 2026-02-10
+npx tsx cli/generate.ts --people 1 --goal maintain --variety conservative --week-start 2026-02-16
 ```
 
 Decisiones:
-- `--week-start` es ISO date (YYYY-MM-DD) en `NUTRIPLAN_TZ`.
+- `--week-start` es ISO date (YYYY-MM-DD) en `NUTRIPLAN_TZ` y debe ser lunes.
+- Siempre se generan 6 dias (lun-sab) con pairing: 0=3, 1=4, 2=5.
 - Hard constraints:
   - Solo usar platos con ingredientes mapeados (o incluir `--allow-unmapped` explicitamente).
   - Respetar exclusiones (alergenos, ingredientes).
@@ -306,7 +307,7 @@ Decisiones:
 - Si faltan ingredientes de algun plato del plan, el script falla con un resumen claro y sugiere `cli/bootstrap`.
 
 Definicion de hecho:
-- Para un plan de 5 dias, el total de ingredientes suma correctamente (x people).
+- Para un plan de 6 dias, el total de ingredientes suma correctamente (x people).
 - Export produce texto plano (sin emojis) y opcionalmente copia al portapapeles.
 
 ## Fase 6 — Script 5 `cli/list.ts` (inspeccion y health checks)

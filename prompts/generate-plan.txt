@@ -27,3 +27,4 @@ Rules:
 9) Protein shakes/powder are snacks (merienda), never breakfast.
 10) Main meals (comida, cena) should include a dessert dish (fruit, gelatin, etc) in addition to the main dish.
 11) Avoid placing two carb-heavy dishes (bread, rice, pasta) on the same day, but DO use them across different days.
+12) Day pairing: days 0 and 3 MUST be identical, days 1 and 4 MUST be identical, days 2 and 5 MUST be identical (same slugs, same order) for all meal types. Still output all 6 days.

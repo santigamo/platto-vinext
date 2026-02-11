@@ -89,7 +89,7 @@ async function main() {
         if (!args.detail) {
           continue;
         }
-        await printPlanDetail(convex, plan._id);
+        await printPlanDetail(convex, { planId: plan._id, source: plan.source });
       }
       return;
     }
@@ -151,12 +151,12 @@ const DAY_NAMES_ES = [
 
 async function printPlanDetail(
   convex: ReturnType<typeof createConvexClient>,
-  planId: string,
+  params: { planId: string; source: string },
 ) {
   const entries = await convex.query(
     convexFunctions.dietPlanEntries.listByPlan,
     {
-      planId,
+      planId: params.planId,
     },
   );
 
@@ -180,10 +180,16 @@ async function printPlanDetail(
   const dayIndexes = [...new Set(entries.map((entry) => entry.dayIndex))].sort(
     (a, b) => a - b,
   );
+  const dayIndexSet = new Set(dayIndexes);
+  const isPairedGenerate = params.source.includes(":paired:");
 
   for (const dayIndex of dayIndexes) {
     const dayName = DAY_NAMES_ES[dayIndex] ?? "dia_desconocido";
-    console.log(`  day ${dayIndex} (${dayName})`);
+    const pairedSuffix =
+      isPairedGenerate && dayIndex >= 3 && dayIndexSet.has(dayIndex - 3)
+        ? ` [= day ${dayIndex - 3}]`
+        : "";
+    console.log(`  day ${dayIndex} (${dayName})${pairedSuffix}`);
 
     for (const mealType of MEAL_TYPES) {
       const mealEntries = entries.filter(
