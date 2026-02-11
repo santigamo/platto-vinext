@@ -9,6 +9,7 @@ import {
   validateGeneratedPlan,
 } from "./utils/generatePlanner";
 import {
+  type GeneratedPlan,
   assertGeneratedPlanSlugsExist,
   flattenGeneratedPlan,
   generatedPlanSchema,
@@ -229,7 +230,7 @@ async function generateWithLlm(params: {
     softRules: params.softRules,
   });
 
-  const generatedPlan = await parsePlanWithRetries({
+  const { plan: generatedPlan, reasoning } = await parsePlanWithRetries({
     retries: GENERATE_LLM_RETRIES,
     provider: params.env.LLM_PROVIDER,
     model: params.env.LLM_MODEL,
@@ -237,8 +238,8 @@ async function generateWithLlm(params: {
     userPrompt,
   });
 
-  if (generatedPlan.reasoning) {
-    console.log(`[generate] LLM reasoning:\n${generatedPlan.reasoning}`);
+  if (reasoning) {
+    console.log(`[generate] LLM reasoning:\n${reasoning}`);
   }
 
   validateGeneratedPlanShape(generatedPlan, params.args.days);
@@ -273,7 +274,7 @@ async function generateWithLlm(params: {
     };
   });
 
-  return { entries, reasoning: generatedPlan.reasoning };
+  return { entries, reasoning };
 }
 
 async function parsePlanWithRetries(params: {
@@ -282,17 +283,18 @@ async function parsePlanWithRetries(params: {
   model: string;
   systemPrompt: string;
   userPrompt: string;
-}) {
+}): Promise<{ plan: GeneratedPlan; reasoning?: string }> {
   const attempts = params.retries + 1;
   let lastError = "none";
   let lastOutput = "";
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     console.log(`[generate] LLM attempt ${attempt}/${attempts}...`);
-    const rawModelOutput = await runLlm({
+    const { text: rawModelOutput, reasoning } = await runLlm({
       provider: params.provider,
       model: params.model,
       systemPrompt: params.systemPrompt,
+      reasoningEffort: "low",
       userPrompt: [
         params.userPrompt,
         attempt > 1 ? `Previous validation error: ${lastError}` : "",
@@ -304,7 +306,8 @@ async function parsePlanWithRetries(params: {
 
     try {
       const parsedJson = parseJsonObject(rawModelOutput);
-      return generatedPlanSchema.parse(parsedJson);
+      const plan = generatedPlanSchema.parse(parsedJson);
+      return { plan, reasoning };
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
       if (attempt === attempts) {

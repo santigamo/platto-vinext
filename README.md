@@ -2,7 +2,7 @@
 
 CLI pipeline para planificacion de comidas: ingestas fotos de dietas, extrae platos e ingredientes, genera planes semanales y listas de compra.
 
-**Stack**: Next.js + Convex + Mistral OCR + Vercel AI SDK + AI Gateway (Gemini)
+**Stack**: Next.js + Convex + Mistral OCR + Vercel AI SDK + AI Gateway (default: GPT-5.2)
 
 ## Flujo de trabajo
 
@@ -156,6 +156,8 @@ pnpm cli:generate --week-start 2026-02-10 --days 5 --no-llm
 | `--exclude-ingredient "nombre"` | Excluir platos con ese ingrediente |
 | `--no-llm` | Usar planner algorítmico (fallback sin LLM) |
 | `--yes` | Salta confirmacion |
+
+El modo LLM usa reasoning nativo del modelo (`reasoningEffort: low`) para mejorar la calidad del plan. El reasoning se persiste en el plan y se muestra con `cli:list plans`.
 | `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |
 
 ### 4. Generar lista de compra

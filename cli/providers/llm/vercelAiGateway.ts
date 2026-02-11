@@ -7,11 +7,14 @@ export const vercelAiGatewayLlmProvider: LlmProvider = {
     console.log(`  [llm] calling ${input.model}...`);
     const start = Date.now();
 
-    const { text, usage } = await generateText({
+    const { text, reasoningText, usage } = await generateText({
       model: input.model,
       temperature: 0,
       maxRetries: 2,
       abortSignal: AbortSignal.timeout(120_000),
+      providerOptions: input.reasoningEffort
+        ? { openai: { reasoningEffort: input.reasoningEffort } }
+        : undefined,
       messages: [
         { role: "system", content: input.systemPrompt },
         { role: "user", content: input.userPrompt },
@@ -28,6 +31,6 @@ export const vercelAiGatewayLlmProvider: LlmProvider = {
       throw new Error(`LLM returned empty content [model=${input.model}]`);
     }
 
-    return text;
+    return { text, reasoning: reasoningText || undefined };
   },
 };

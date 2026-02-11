@@ -3,7 +3,6 @@ You are composing a meal plan from a fixed candidate dish list.
 Rules:
 1) Return ONLY JSON with shape:
 {
-  "reasoning": "Brief explanation of your choices: why this distribution, how rules were applied, any trade-offs made.",
   "days": [
     {
       "dayIndex": 0,
@@ -27,4 +26,4 @@ Rules:
 8) Use an empty array only when preferences explicitly request a free/no-plan meal slot.
 9) Protein shakes/powder are snacks (merienda), never breakfast.
 10) Main meals (comida, cena) should include a dessert dish (fruit, gelatin, etc) in addition to the main dish.
-11) Do not repeat carb-heavy dishes (bread, rice, pasta) on the same day.
+11) Avoid placing two carb-heavy dishes (bread, rice, pasta) on the same day, but DO use them across different days.

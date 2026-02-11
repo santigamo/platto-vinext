@@ -188,12 +188,13 @@ async function parseDietWithRetries(params: {
 
     let rawModelOutput: string;
     try {
-      rawModelOutput = await runLlm({
+      const result = await runLlm({
         provider: params.provider,
         model: params.model,
         systemPrompt: params.prompt,
         userPrompt,
       });
+      rawModelOutput = result.text;
     } catch (llmError) {
       lastError =
         llmError instanceof Error ? llmError.message : String(llmError);
