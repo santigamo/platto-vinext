@@ -424,3 +424,13 @@ Started: 2026-02-09
 - **Learnings for future iterations:**
   - CLI logging convention: `[command]` prefix, short step description, `(N/M)` for batch progress. LLM provider already logs `[llm]` with timing.
 ---
+
+## [2026-02-11 13:50 CET] - [Generate reasoning + meal rules]
+- Added `reasoning` optional field to `dietPlans` schema, `create` mutation, and convex type stubs.
+- Updated generate prompt with 3 base meal composition rules: protein powder only as snack, main meals must include dessert, no carb-heavy dish repetition in same day.
+- LLM generate now requests and returns a `reasoning` field explaining plan choices; persisted in DB and displayed in `cli:list plans`.
+- Files changed: prompts/generate-plan.txt, cli/utils/generateSchemas.ts, cli/generate.ts, convex/schema.ts, convex/dietPlans.ts, cli/utils/convex.ts, cli/list.ts
+- **Learnings for future iterations:**
+  - Base meal composition rules belong in `prompts/generate-plan.txt`, not user preferences. User-specific rules go in `data/preferences.md`.
+  - LLM reasoning is useful for debugging plan quality; persist it in the plan record for auditability.
+---

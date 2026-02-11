@@ -40,6 +40,7 @@ export const create = mutation({
     tz: v.string(),
     source: v.string(),
     people: v.optional(v.number()),
+    reasoning: v.optional(v.string()),
     active: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
@@ -60,6 +61,7 @@ export const create = mutation({
       tz: args.tz,
       source: args.source,
       people: args.people,
+      reasoning: args.reasoning,
       active,
       createdAt: Date.now(),
     });

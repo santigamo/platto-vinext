@@ -83,6 +83,9 @@ async function main() {
         console.log(
           `- [${plan.active ? "active" : "inactive"}] ${plan.startDateISO} ${plan.tz} source=${plan.source}`,
         );
+        if (plan.reasoning) {
+          console.log(`  reasoning: ${plan.reasoning}`);
+        }
         if (!args.detail) {
           continue;
         }

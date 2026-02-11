@@ -45,6 +45,7 @@ export default defineSchema({
     tz: v.string(),
     source: v.string(),
     people: v.optional(v.number()),
+    reasoning: v.optional(v.string()),
     active: v.boolean(),
     createdAt: v.number(),
   })

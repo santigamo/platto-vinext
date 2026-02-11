@@ -20,11 +20,10 @@ const generatedDaySchema = z
   })
   .strict();
 
-export const generatedPlanSchema = z
-  .object({
-    days: z.array(generatedDaySchema).min(1),
-  })
-  .strict();
+export const generatedPlanSchema = z.object({
+  reasoning: z.string().optional(),
+  days: z.array(generatedDaySchema).min(1),
+});
 
 export type GeneratedPlan = z.infer<typeof generatedPlanSchema>;
 

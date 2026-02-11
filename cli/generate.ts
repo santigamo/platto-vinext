@@ -84,12 +84,8 @@ async function main() {
     .filter(Boolean)
     .join("; ");
 
-  const generatedEntries = args.noLlm
-    ? generateWithFallbackPlanner({
-        candidates,
-        args,
-        notes,
-      })
+  const generateResult = args.noLlm
+    ? { entries: generateWithFallbackPlanner({ candidates, args, notes }), reasoning: undefined }
     : await generateWithLlm({
         candidates,
         args,
@@ -99,6 +95,7 @@ async function main() {
         softRules: soft,
         preferencesContext: preferencesContextFor("generate", preferences),
       });
+  const generatedEntries = generateResult.entries;
 
   printSummary({
     args,
@@ -131,6 +128,7 @@ async function main() {
     tz: env.NUTRIPLAN_TZ,
     source,
     people: args.people,
+    reasoning: generateResult.reasoning,
     active: true,
   });
 
@@ -240,6 +238,10 @@ async function generateWithLlm(params: {
     userPrompt,
   });
 
+  if (generatedPlan.reasoning) {
+    console.log(`[generate] LLM reasoning:\n${generatedPlan.reasoning}`);
+  }
+
   validateGeneratedPlanShape(generatedPlan, params.args.days);
   const candidateSlugSet = new Set(
     candidatePool.map((candidate) => candidate.slug),
@@ -254,7 +256,7 @@ async function generateWithLlm(params: {
     throw new Error("LLM produced an empty plan with no dish assignments.");
   }
 
-  return assignments.map((assignment) => {
+  const entries = assignments.map((assignment) => {
     const matched = candidateBySlug.get(assignment.dishSlug);
     if (!matched) {
       throw new Error(
@@ -271,6 +273,8 @@ async function generateWithLlm(params: {
       notes: params.notes,
     };
   });
+
+  return { entries, reasoning: generatedPlan.reasoning };
 }
 
 async function parsePlanWithRetries(params: {

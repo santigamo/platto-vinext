@@ -213,6 +213,7 @@ export const convexFunctions = {
         tz: string;
         source: string;
         people?: number;
+        reasoning?: string;
         active: boolean;
         createdAt: number;
       }>
@@ -226,6 +227,7 @@ export const convexFunctions = {
         tz: string;
         source: string;
         people?: number;
+        reasoning?: string;
         active: boolean;
       } | null
     >("dietPlans:getActive"),
@@ -236,6 +238,7 @@ export const convexFunctions = {
         tz: string;
         source: string;
         people?: number;
+        reasoning?: string;
         active?: boolean;
       },
       { planId: string }
