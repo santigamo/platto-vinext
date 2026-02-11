@@ -1,5 +1,4 @@
 export type ChatJsonInput = {
-  apiKey: string;
   model: string;
   systemPrompt: string;
   userPrompt: string;

@@ -434,3 +434,13 @@ Started: 2026-02-09
   - Base meal composition rules belong in `prompts/generate-plan.txt`, not user preferences. User-specific rules go in `data/preferences.md`.
   - LLM reasoning is useful for debugging plan quality; persist it in the plan record for auditability.
 ---
+
+## [2026-02-11 14:05 CET] - [Simplify LLM gateway usage]
+- Removed `apiKey` from entire LLM call chain (types, provider, llm wrapper, ingest, bootstrap, generate, env).
+- AI SDK reads `AI_GATEWAY_API_KEY` from env automatically; `createGateway` is no longer needed.
+- Added 120s `AbortSignal.timeout` to `generateText` to handle gateway timeouts gracefully.
+- Files changed: cli/providers/llm/vercelAiGateway.ts, cli/providers/llm/types.ts, cli/utils/llm.ts, cli/utils/env.ts, cli/ingest.ts, cli/bootstrap.ts, cli/generate.ts
+- **Learnings for future iterations:**
+  - AI SDK auto-detects the gateway when model ID uses `provider/model` format; no need to pass apiKey or use `createGateway`.
+  - `AI_GATEWAY_API_KEY` env var is read by the SDK directly; keep it in `.env.local` but don't thread it through app code.
+---

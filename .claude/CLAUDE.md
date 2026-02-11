@@ -50,9 +50,8 @@
 
 ### LLM Provider
 
-- LLM provider uses Vercel AI SDK (`ai` package) with `createGateway` + `generateText`; do not use raw `fetch()` for LLM calls.
-- The AI SDK gateway provider handles routing and auth internally; `AI_GATEWAY_BASE_URL` is not needed (removed).
-- Model IDs for the gateway use `provider/model` format (e.g. `google/gemini-3-flash`).
+- LLM provider uses Vercel AI SDK (`ai` package) with `generateText` and model ID strings directly (e.g. `google/gemini-3-flash`); no `createGateway` needed.
+- The SDK reads `AI_GATEWAY_API_KEY` from env automatically; do not pass apiKey through app code.
 - Keep OCR/LLM adapters in `cli/providers/{ocr,llm}` and keep `cli/utils/ocr.ts` + `cli/utils/llm.ts` as routing-only wrappers.
 
 ### Preferences

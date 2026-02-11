@@ -85,7 +85,6 @@ async function main() {
     prompt,
     retries: args.maxRetries,
     provider: env.LLM_PROVIDER,
-    apiKey: requireEnv(env.AI_GATEWAY_API_KEY, "AI_GATEWAY_API_KEY"),
     model: env.LLM_MODEL,
   });
 
@@ -169,7 +168,6 @@ async function parseDietWithRetries(params: {
   prompt: string;
   retries: number;
   provider: string;
-  apiKey: string;
   model: string;
 }): Promise<ParseDietResult> {
   let lastError = "none";
@@ -192,7 +190,6 @@ async function parseDietWithRetries(params: {
     try {
       rawModelOutput = await runLlm({
         provider: params.provider,
-        apiKey: params.apiKey,
         model: params.model,
         systemPrompt: params.prompt,
         userPrompt,

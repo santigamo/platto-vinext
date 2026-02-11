@@ -232,7 +232,6 @@ async function generateWithLlm(params: {
   const generatedPlan = await parsePlanWithRetries({
     retries: GENERATE_LLM_RETRIES,
     provider: params.env.LLM_PROVIDER,
-    apiKey: requireEnv(params.env.AI_GATEWAY_API_KEY, "AI_GATEWAY_API_KEY"),
     model: params.env.LLM_MODEL,
     systemPrompt: promptWithPreferences,
     userPrompt,
@@ -280,7 +279,6 @@ async function generateWithLlm(params: {
 async function parsePlanWithRetries(params: {
   retries: number;
   provider: string;
-  apiKey: string;
   model: string;
   systemPrompt: string;
   userPrompt: string;
@@ -293,7 +291,6 @@ async function parsePlanWithRetries(params: {
     console.log(`[generate] LLM attempt ${attempt}/${attempts}...`);
     const rawModelOutput = await runLlm({
       provider: params.provider,
-      apiKey: params.apiKey,
       model: params.model,
       systemPrompt: params.systemPrompt,
       userPrompt: [
