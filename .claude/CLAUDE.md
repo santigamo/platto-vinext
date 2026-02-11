@@ -134,3 +134,8 @@ If no browser tools are available, note in your progress report that manual brow
 - Always bound preferences context before sending to LLM (line/char deterministic truncation + warning logs).
 - Keep README preference docs explicit about precedence (`--preferences` > env > default) and what each command consumes.
 - For `cli:list plans --detail`, render entries grouped by `dayIndex` and ordered by `MEAL_TYPES` so ingest day mapping can be audited quickly.
+- LLM provider uses Vercel AI SDK (`ai` package) with `createGateway` + `generateText`; do not use raw `fetch()` for LLM calls.
+- The AI SDK gateway provider handles routing and auth internally; `AI_GATEWAY_BASE_URL` is not needed (removed).
+- Model IDs for the gateway use `provider/model` format (e.g. `google/gemini-3-flash`).
+- `convex/admin.ts:wipeAll` deletes all rows from all tables in dependency-safe order; use `pnpm convex run admin:wipeAll` for clean resets.
+- After adding new Convex functions, run `pnpm convex dev --once` to sync before calling them.

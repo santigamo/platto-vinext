@@ -22,6 +22,9 @@ Started: 2026-02-09
 - For `generate`, parse only fenced YAML for deterministic rules (`hard`, `soft`, `substitutions`, `avoid`) and use free-form `Global` + `Generate` text only as bounded LLM context.
 - Always bound preference context sent to LLM with deterministic truncation (first N lines, then N chars) and warn in CLI logs.
 - For plan auditing, `cli:list plans --detail` should print by `dayIndex` and `MEAL_TYPES` order with resolved dish names.
+- LLM calls use AI SDK (`createGateway` + `generateText`); never use raw `fetch()` for the gateway.
+- After adding Convex functions, sync with `pnpm convex dev --once` before remote calls.
+- Use `pnpm convex run admin:wipeAll` for full DB resets during testing.
 
 ## Key Files
 - db/schema.ts
@@ -383,4 +386,32 @@ Started: 2026-02-09
   - `dietPlanEntries` can represent multi-dish meals without schema migration by inserting multiple rows for the same `dayIndex + mealType`; `cli:list plans --detail` and `cli:shopping` already handle this naturally.
   - For weekday-specific preferences (e.g. Sunday), pass explicit `dayIndex/dateISO/dayName` calendar context derived from `--week-start`; do not assume fixed weekday mapping for `dayIndex`.
   - Keep LLM generate outputs bounded by deterministic candidate caps and strict post-parse guards (days coverage + candidate slug whitelist) before DB writes.
+---
+
+## [2026-02-11 12:10 CET] - [AI SDK migration + error visibility + DB admin]
+- Migrated LLM provider from raw `fetch()` to Vercel AI SDK (`ai@6.0.79`): `createGateway` + `generateText` in `vercelAiGateway.ts` (93 → 28 lines).
+- Removed dead `baseUrl` / `AI_GATEWAY_BASE_URL` from entire call chain: types, llm.ts, env.ts, ingest, bootstrap, generate, .env.example.
+- Added retry logging in ingest/bootstrap retry loops: each attempt logs progress and specific failure reason.
+- Changed all 5 CLI error handlers to show full stack traces instead of just `error.message`.
+- Added `convex/admin.ts` with `wipeAll` mutation for clean DB resets during testing.
+- Added `ingredients:deleteAll` and `dishIngredients:deleteAllForDish` cleanup mutations.
+- Registered new mutations in `cli/utils/convex.ts`.
+- Extended `cli:list dishes --detail` to show ingredients + macros per dish.
+- Modified bootstrap to inject active DB rules into the LLM prompt alongside preferences.
+- Files changed:
+  - package.json, pnpm-lock.yaml
+  - cli/providers/llm/types.ts, cli/providers/llm/vercelAiGateway.ts
+  - cli/utils/llm.ts, cli/utils/env.ts, cli/utils/convex.ts
+  - cli/ingest.ts, cli/bootstrap.ts, cli/generate.ts, cli/shopping.ts, cli/list.ts
+  - cli/utils/io.ts, cli/utils/io.list.test.ts
+  - convex/admin.ts (new), convex/ingredients.ts, convex/dishIngredients.ts
+  - convex/_generated/api.d.ts
+  - .env.example
+- **Learnings for future iterations:**
+  - Use the AI SDK's `createGateway` + `generateText` for LLM calls through Vercel AI Gateway; never use raw `fetch()` against `/v1/chat/completions`.
+  - The AI SDK gateway provider uses its own endpoint internally; `AI_GATEWAY_BASE_URL` is unnecessary and was removed.
+  - Gateway model IDs use `provider/model` format (e.g. `google/gemini-3-flash`), matching the existing `LLM_MODEL` env var.
+  - AI SDK provides `maxRetries: 2` by default for transient failures, plus descriptive error types with status/body/cause.
+  - After adding new Convex functions (like `admin.ts`), run `pnpm convex dev --once` to sync before calling them remotely.
+  - For clean testing workflows, use `pnpm convex run admin:wipeAll` instead of manual table-by-table deletion.
 ---

@@ -2,7 +2,7 @@
 
 CLI pipeline para planificacion de comidas: ingestas fotos de dietas, extrae platos e ingredientes, genera planes semanales y listas de compra.
 
-**Stack**: Next.js + Convex + Mistral OCR + Vercel AI Gateway (Gemini)
+**Stack**: Next.js + Convex + Mistral OCR + Vercel AI SDK + AI Gateway (Gemini)
 
 ## Flujo de trabajo
 
@@ -184,6 +184,7 @@ pnpm cli:list ingredients
 pnpm cli:list rules
 pnpm cli:list plans
 pnpm cli:list plans --detail
+pnpm cli:list dishes --detail
 pnpm cli:list stats
 ```
 
@@ -191,7 +192,7 @@ pnpm cli:list stats
 |------|-------------|
 | `--limit N` | Limitar resultados (default 20) |
 | `--unmapped` | Solo para `dishes`: sin ingredientes mapeados |
-| `--detail` | Solo para `plans`: imprime plan dia/comida con platos |
+| `--detail` | Para `plans` y `dishes`: imprime detalle (plan dia/comida o ingredientes/macros) |
 
 ## Desarrollo
 
@@ -199,7 +200,8 @@ pnpm cli:list stats
 pnpm convex:dev     # Convex en modo desarrollo
 pnpm typecheck      # Verificar tipos
 pnpm lint           # Biome
-pnpm test           # Vitest (32 tests)
+pnpm test           # Vitest (41 tests)
+pnpm convex run admin:wipeAll   # Reset completo de la DB
 ```
 
 ## Estructura del proyecto
