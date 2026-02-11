@@ -68,6 +68,7 @@ async function main() {
     return;
   }
 
+  console.log("[ingest] Running OCR...");
   const ocrText = await runOcr({
     provider: env.OCR_PROVIDER,
     apiKey: requireEnv(env.MISTRAL_API_KEY, "MISTRAL_API_KEY"),
@@ -127,6 +128,7 @@ async function main() {
     }
   }
 
+  console.log("[ingest] Persisting to DB...");
   await persistIngestion({
     convex,
     imagePath,
@@ -143,7 +145,9 @@ async function main() {
     tz: env.NUTRIPLAN_TZ,
   });
 
-  console.log("Ingest complete.");
+  const dishCount = extractUniqueDishNames(parseResult.parsedDiet).length;
+  const ruleCount = extractUniqueRules(parseResult.parsedDiet.rules).length;
+  console.log(`[ingest] Done. ${dishCount} dishes, ${ruleCount} rules.`);
 }
 
 function buildConvexClient(

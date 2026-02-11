@@ -15,6 +15,7 @@ async function main() {
   const env = loadEnv();
   const convex = createConvexClient(requireEnv(env.CONVEX_URL, "CONVEX_URL"));
 
+  console.log("[shopping] Loading active plan...");
   const activePlan = await convex.query(
     convexFunctions.dietPlans.getActive,
     {},
@@ -75,6 +76,7 @@ async function main() {
     }
   }
 
+  console.log(`[shopping] Aggregating ${uniqueDishIds.length} dishes...`);
   const aggregation = buildShoppingAggregation({
     dishes: dishRows,
     people,
@@ -113,7 +115,7 @@ async function main() {
   });
 
   console.log(
-    `Shopping items: ${aggregation.items.length} (plan=${activePlan._id}, source=${activePlan.source})`,
+    `[shopping] Done. ${aggregation.items.length} items (plan=${activePlan._id}, source=${activePlan.source}).`,
   );
 
   if (args.export) {

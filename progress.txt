@@ -25,6 +25,7 @@ Started: 2026-02-09
 - LLM calls use AI SDK (`createGateway` + `generateText`); never use raw `fetch()` for the gateway.
 - After adding Convex functions, sync with `pnpm convex dev --once` before remote calls.
 - Use `pnpm convex run admin:wipeAll` for full DB resets during testing.
+- CLI logging: `[command]` prefix for step logs, `(N/M)` inline for batch progress, `[cmd] Done.` with summary. LLM provider already logs `[llm]` with timing.
 
 ## Key Files
 - db/schema.ts
@@ -414,4 +415,12 @@ Started: 2026-02-09
   - AI SDK provides `maxRetries: 2` by default for transient failures, plus descriptive error types with status/body/cause.
   - After adding new Convex functions (like `admin.ts`), run `pnpm convex dev --once` to sync before calling them remotely.
   - For clean testing workflows, use `pnpm convex run admin:wipeAll` instead of manual table-by-table deletion.
+---
+
+## [2026-02-11 12:55 CET] - [CLI step logging]
+- Added `[command]` prefixed step logs to all 4 CLI scripts (ingest, bootstrap, generate, shopping) for progress visibility.
+- Convention: `[cmd] step...` for operations, `(N/M)` inline for multi-item progress, `[cmd] Done.` with summary at end.
+- Files changed: cli/ingest.ts, cli/bootstrap.ts, cli/generate.ts, cli/shopping.ts
+- **Learnings for future iterations:**
+  - CLI logging convention: `[command]` prefix, short step description, `(N/M)` for batch progress. LLM provider already logs `[llm]` with timing.
 ---

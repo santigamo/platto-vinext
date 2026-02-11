@@ -70,8 +70,10 @@ async function main() {
     );
   }
 
+  console.log("[generate] Filtering candidates...");
   const hardFiltered = applyHardRuleFiltering(rawCandidates, hard);
   const candidates = hardFiltered.dishes;
+  console.log(`[generate] ${rawCandidates.length} raw, ${candidates.length} after hard rules.`);
 
   const notes = [
     `goal=${args.goal}`,
@@ -121,6 +123,7 @@ async function main() {
     }
   }
 
+  console.log("[generate] Saving plan...");
   const mode = args.noLlm ? "algo" : "llm";
   const source = `generate:${mode}:${args.weekStart}:${args.goal}:${args.variety}:people:${args.people}`;
   const createdPlan = await convex.mutation(convexFunctions.dietPlans.create, {
@@ -142,7 +145,7 @@ async function main() {
   });
 
   console.log(
-    `Plan generated and saved. planId=${createdPlan.planId}, entries=${generatedEntries.length}`,
+    `[generate] Done. planId=${createdPlan.planId}, ${generatedEntries.length} entries.`,
   );
 }
 
@@ -283,6 +286,7 @@ async function parsePlanWithRetries(params: {
   let lastOutput = "";
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    console.log(`[generate] LLM attempt ${attempt}/${attempts}...`);
     const rawModelOutput = await runLlm({
       provider: params.provider,
       apiKey: params.apiKey,

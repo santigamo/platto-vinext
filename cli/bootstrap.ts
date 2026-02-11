@@ -49,7 +49,7 @@ async function main() {
     return;
   }
 
-  console.log(`Bootstrap targets: ${targets.length}`);
+  console.log(`[bootstrap] ${targets.length} dishes to process.`);
   if (!args.yes) {
     const confirmed = await askForConfirmation("Proceed with bootstrap now?");
     if (!confirmed) {
@@ -72,7 +72,10 @@ async function main() {
   let processed = 0;
   let failures = 0;
 
-  for (const dish of targets) {
+  for (let i = 0; i < targets.length; i += 1) {
+    const dish = targets[i];
+    const progress = `(${i + 1}/${targets.length})`;
+    console.log(`[bootstrap] ${progress} "${dish.nameOriginal}"...`);
     try {
       const payload = await bootstrapDishWithRetries({
         dishName: dish.nameOriginal,
@@ -88,16 +91,16 @@ async function main() {
 
       processed += 1;
       console.log(
-        `OK ${dish.nameOriginal} (${finalPayload.ingredients.length} ingredients)`,
+        `[bootstrap] ${progress} OK (${finalPayload.ingredients.length} ingredients)`,
       );
     } catch (error) {
       failures += 1;
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`FAILED ${dish.nameOriginal}: ${message}`);
+      console.error(`[bootstrap] ${progress} FAILED "${dish.nameOriginal}": ${message}`);
     }
   }
 
-  console.log(`Bootstrap finished. Processed=${processed}, Failed=${failures}`);
+  console.log(`[bootstrap] Done. Processed=${processed}, Failed=${failures}.`);
   if (failures > 0) {
     process.exitCode = 1;
   }
