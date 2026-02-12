@@ -484,3 +484,11 @@ Started: 2026-02-09
   - Keep bootstrap unit policy strict and validated (prompt + schema) to avoid downstream aggregation ambiguity.
   - When adding Convex-side normalization logic, update local mutation tests to include any new `ctx.db.*` calls.
 ---
+
+## [2026-02-12 12:52 CET] - [CLI record command]
+- Added `cli:record` to orchestrate a terminal-friendly demo run: open image preview, run `ingest -> bootstrap -> generate -> list plans --detail -> shopping` with optional pauses.
+- Updated README with recording usage + flags.
+- Files changed: package.json, cli/record.ts, cli/utils/io.ts, README.md, progress.txt
+- **Learnings for future iterations:**
+  - `cli:generate` does not print the plan entries; for demos use `cli:list plans --detail --limit 1` after generation.
+---

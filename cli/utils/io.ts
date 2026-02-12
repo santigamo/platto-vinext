@@ -49,6 +49,19 @@ export type ListCliArgs = {
   limit: number;
 };
 
+export type RecordCliArgs = {
+  imagePath: string;
+  weekStart: string;
+  people: number;
+  preview: boolean;
+  clear: boolean;
+  pause: boolean;
+  skipBootstrap: boolean;
+  bootstrapMax?: number;
+  allowUnmapped: boolean;
+  preferencesPath?: string;
+};
+
 export function parseIngestArgs(argv: string[]): IngestCliArgs {
   const parsed: IngestCliArgs = {
     imagePath: "",
@@ -471,4 +484,104 @@ export async function promptText(prompt: string): Promise<string> {
   } finally {
     rl.close();
   }
+}
+
+export function parseRecordArgs(argv: string[]): RecordCliArgs {
+  const parsed: RecordCliArgs = {
+    imagePath: "",
+    weekStart: "",
+    people: 1,
+    preview: true,
+    clear: true,
+    pause: true,
+    skipBootstrap: false,
+    bootstrapMax: undefined,
+    allowUnmapped: false,
+    preferencesPath: undefined,
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (!token.startsWith("--")) {
+      if (!parsed.imagePath) {
+        parsed.imagePath = token;
+      } else {
+        throw new Error(`Unexpected positional arg: ${token}`);
+      }
+      continue;
+    }
+
+    const [flag, inlineValue] = token.split("=", 2);
+    const readValue = (name: string) => {
+      const value = inlineValue ?? argv[i + 1];
+      if (!value) {
+        throw new Error(`Missing value for ${name}`);
+      }
+      if (!inlineValue) {
+        i += 1;
+      }
+      return value;
+    };
+
+    switch (flag) {
+      case "--week-start":
+        parsed.weekStart = readValue("--week-start");
+        break;
+      case "--people": {
+        const value = Number.parseInt(readValue("--people"), 10);
+        if (!Number.isFinite(value) || value <= 0 || value > 20) {
+          throw new Error("--people must be an integer between 1 and 20");
+        }
+        parsed.people = value;
+        break;
+      }
+      case "--no-preview":
+        parsed.preview = false;
+        break;
+      case "--no-clear":
+        parsed.clear = false;
+        break;
+      case "--no-pause":
+        parsed.pause = false;
+        break;
+      case "--skip-bootstrap":
+        parsed.skipBootstrap = true;
+        break;
+      case "--bootstrap-max": {
+        const value = Number.parseInt(readValue("--bootstrap-max"), 10);
+        if (!Number.isFinite(value) || value <= 0) {
+          throw new Error("--bootstrap-max must be a positive integer");
+        }
+        parsed.bootstrapMax = value;
+        break;
+      }
+      case "--allow-unmapped":
+        parsed.allowUnmapped = true;
+        break;
+      case "--preferences":
+        parsed.preferencesPath = readValue("--preferences");
+        break;
+      default:
+        throw new Error(`Unknown flag: ${flag}`);
+    }
+  }
+
+  if (!parsed.imagePath) {
+    throw new Error(
+      "Usage: pnpm cli:record <image-path> --week-start YYYY-MM-DD [--people 2] [--no-preview] [--no-clear] [--no-pause] [--bootstrap-max N] [--skip-bootstrap] [--allow-unmapped] [--preferences data/preferences.md]",
+    );
+  }
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.weekStart)) {
+    throw new Error("Missing or invalid --week-start (expected YYYY-MM-DD)");
+  }
+
+  const [year, month, day] = parsed.weekStart.split("-").map(Number);
+  const baseMs = Date.UTC(year, month - 1, day, 12, 0, 0);
+  const dayOfWeek = new Date(baseMs).getUTCDay(); // 0=Sun, 1=Mon, ...
+  if (dayOfWeek !== 1) {
+    throw new Error("--week-start must be a Monday (YYYY-MM-DD)");
+  }
+
+  return parsed;
 }
