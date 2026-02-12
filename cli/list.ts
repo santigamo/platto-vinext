@@ -37,10 +37,19 @@ async function main() {
           }
           const fullDish = (await convex.query(convexFunctions.dishes.getById, {
             dishId: dish._id,
-          })) as { totalMacros?: { calories: number; protein: number; carbs: number; fat: number } } | null;
+          })) as {
+            totalMacros?: {
+              calories: number;
+              protein: number;
+              carbs: number;
+              fat: number;
+            };
+          } | null;
           if (fullDish?.totalMacros) {
             const m = fullDish.totalMacros;
-            console.log(`    macros: ${m.calories} kcal | P:${m.protein} C:${m.carbs} F:${m.fat}`);
+            console.log(
+              `    macros: ${m.calories} kcal | P:${m.protein} C:${m.carbs} F:${m.fat}`,
+            );
           }
         }
       }
@@ -54,8 +63,26 @@ async function main() {
 
       console.log(`ingredients (${ingredients.length})`);
       for (const ingredient of ingredients) {
+        if (!args.detail) {
+          console.log(
+            `- ${ingredient.name} [${ingredient.slug}] (${ingredient.category})`,
+          );
+          continue;
+        }
+
+        const unit = ingredient.canonicalUnit ?? "?";
+        const conversions: string[] = [];
+        if (ingredient.gramsPerUnit !== undefined) {
+          conversions.push(`g_per_unidad=${ingredient.gramsPerUnit}`);
+        }
+        if (ingredient.gramsPerMl !== undefined) {
+          conversions.push(`g_per_ml=${ingredient.gramsPerMl}`);
+        }
+        const conversionsSuffix =
+          conversions.length > 0 ? ` conversions=${conversions.join(",")}` : "";
+
         console.log(
-          `- ${ingredient.name} [${ingredient.slug}] (${ingredient.category})`,
+          `- ${ingredient.name} [${ingredient.slug}] (${ingredient.category}) unit=${unit}${conversionsSuffix}`,
         );
       }
       return;
@@ -89,7 +116,10 @@ async function main() {
         if (!args.detail) {
           continue;
         }
-        await printPlanDetail(convex, { planId: plan._id, source: plan.source });
+        await printPlanDetail(convex, {
+          planId: plan._id,
+          source: plan.source,
+        });
       }
       return;
     }
@@ -123,6 +153,52 @@ async function main() {
       );
       console.log(`- plans: ${plans.length}`);
       console.log(`- active rules: ${activeRules.length}`);
+
+      if (args.detail) {
+        const unitsBySlug = new Map<
+          string,
+          { name: string; units: Set<string> }
+        >();
+        await Promise.all(
+          dishes.map(async (dish) => {
+            const relations = await convex.query(
+              convexFunctions.dishIngredients.listByDishWithIngredient,
+              { dishId: dish._id },
+            );
+            for (const rel of relations) {
+              const ingredient = rel.ingredient;
+              if (!ingredient) {
+                continue;
+              }
+              let bucket = unitsBySlug.get(ingredient.slug);
+              if (!bucket) {
+                bucket = { name: ingredient.name, units: new Set<string>() };
+                unitsBySlug.set(ingredient.slug, bucket);
+              }
+              bucket.units.add(rel.unit);
+            }
+          }),
+        );
+
+        const conflicts = [...unitsBySlug.entries()]
+          .map(([slug, data]) => ({
+            slug,
+            name: data.name,
+            units: [...data.units.values()].sort(),
+          }))
+          .filter((c) => c.units.length > 1)
+          .sort((a, b) => a.name.localeCompare(b.name));
+
+        console.log(`- unit conflicts: ${conflicts.length}`);
+        if (conflicts.length > 0) {
+          for (const c of conflicts) {
+            console.log(`  - ${c.name} [${c.slug}]: ${c.units.join(" + ")}`);
+          }
+        }
+      } else {
+        console.log("- unit conflicts: (run with --detail)");
+      }
+
       console.log("- recent imports:");
 
       if (recentImports.length === 0) {
@@ -207,6 +283,9 @@ async function printPlanDetail(
 }
 
 main().catch((error) => {
-  console.error("list failed:", error instanceof Error ? error.stack ?? error.message : String(error));
+  console.error(
+    "list failed:",
+    error instanceof Error ? (error.stack ?? error.message) : String(error),
+  );
   process.exitCode = 1;
 });

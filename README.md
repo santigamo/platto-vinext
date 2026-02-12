@@ -128,6 +128,9 @@ pnpm cli:bootstrap
 pnpm cli:bootstrap --dish "Hamburguesas de ternera"
 ```
 
+Notas:
+- Reglas de unidad (estrictas) en bootstrap: `bebidas -> ml`, `huevos -> unidad`, `lacteos -> g|ml` y el resto `-> g`. La consistencia final se hace por ingrediente via `canonicalUnit` (si un ingrediente ya existe, bootstrap debe respetar esa unidad).
+
 | Flag | Descripcion |
 |------|-------------|
 | `--unmapped` | Solo platos sin ingredientes (default) |
@@ -177,6 +180,8 @@ pnpm cli:shopping --people 3 --export --copy
 | `--export` | Imprimir lista en texto plano |
 | `--copy` | Copiar al portapapeles |
 | `--round grams=5,ml=10` | Redondeo de cantidades |
+
+Si `shopping` falla por "unit conflicts", inspecciona con `pnpm cli:list stats --detail` y corrige re-bootstrapeando o normalizando unidades.
 
 ### 5. Inspeccionar datos
 

@@ -11,6 +11,12 @@ Given one dish name, return ONLY valid JSON with this exact shape:
 Constraints:
 - quantity must be a positive number.
 - unit must be one of: "g", "ml", "unidad".
+- Unit rules (strict):
+  - If category is "bebidas", unit must be "ml".
+  - If category is "huevos", unit must be "unidad".
+  - If category is "lacteos", unit must be "g" or "ml".
+  - Otherwise, unit must be "g" (no "unidad" for solids; estimate grams if needed).
+  - Prefer "ml" only for drinkable liquids (e.g. leche, kefir), and "g" for solids (e.g. queso, yogur espeso).
 - category must be one of:
   "carnes", "pescados", "huevos", "lacteos", "legumbres", "cereales",
   "tuberculos", "verduras", "frutas", "frutos_secos", "semillas",

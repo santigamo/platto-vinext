@@ -453,7 +453,11 @@ export function parseListArgs(argv: string[]): ListCliArgs {
   if (parsed.unmapped && parsed.resource !== "dishes") {
     throw new Error("--unmapped is only valid for the dishes resource");
   }
-  if (parsed.detail && parsed.resource !== "plans" && parsed.resource !== "dishes") {
+  if (
+    parsed.detail &&
+    parsed.resource !== "plans" &&
+    parsed.resource !== "dishes"
+  ) {
     throw new Error("--detail is only valid for the plans or dishes resource");
   }
 

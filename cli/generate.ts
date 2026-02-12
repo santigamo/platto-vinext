@@ -9,9 +9,9 @@ import {
   validateGeneratedPlan,
 } from "./utils/generatePlanner";
 import {
-  type GeneratedPlan,
   assertGeneratedPlanSlugsExist,
   flattenGeneratedPlan,
+  type GeneratedPlan,
   generatedPlanSchema,
   validateGeneratedPlanShape,
 } from "./utils/generateSchemas";
@@ -80,7 +80,9 @@ async function main() {
   console.log("[generate] Filtering candidates...");
   const hardFiltered = applyHardRuleFiltering(rawCandidates, hard);
   const candidates = hardFiltered.dishes;
-  console.log(`[generate] ${rawCandidates.length} raw, ${candidates.length} after hard rules.`);
+  console.log(
+    `[generate] ${rawCandidates.length} raw, ${candidates.length} after hard rules.`,
+  );
   console.log(
     `[generate] Day pairing: ${DAY_PAIRS.map(([a, b]) => `${a}=${b}`).join(", ")}`,
   );
@@ -95,7 +97,10 @@ async function main() {
     .join("; ");
 
   const generateResult = args.noLlm
-    ? { entries: generateWithFallbackPlanner({ candidates, args, notes }), reasoning: undefined }
+    ? {
+        entries: generateWithFallbackPlanner({ candidates, args, notes }),
+        reasoning: undefined,
+      }
     : await generateWithLlm({
         candidates,
         args,
@@ -501,6 +506,9 @@ function dedupeRules(rules: string[]): string[] {
 }
 
 main().catch((error) => {
-  console.error("generate failed:", error instanceof Error ? error.stack ?? error.message : String(error));
+  console.error(
+    "generate failed:",
+    error instanceof Error ? (error.stack ?? error.message) : String(error),
+  );
   process.exitCode = 1;
 });

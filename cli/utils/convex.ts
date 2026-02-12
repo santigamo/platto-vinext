@@ -12,6 +12,26 @@ export const convexFunctions = {
       Record<string, never>,
       Record<string, number>
     >("admin:wipeAll"),
+    normalizeIngredientUnits: makeFunctionReference<
+      "mutation",
+      { dryRun?: boolean; maxConflicts?: number },
+      {
+        dryRun: boolean;
+        scannedRelations: number;
+        patchedIngredients: number;
+        patchedRelations: number;
+        conflictsCount: number;
+        conflicts: Array<{
+          dishId: string;
+          dishName: string;
+          ingredientId: string;
+          ingredientSlug: string;
+          from: string;
+          to: string;
+          reason: string;
+        }>;
+      }
+    >("admin:normalizeIngredientUnits"),
   },
   imports: {
     getByImportKey: makeFunctionReference<
@@ -115,6 +135,20 @@ export const convexFunctions = {
     >("dishes:setTotalMacros"),
   },
   ingredients: {
+    getBySlug: makeFunctionReference<
+      "query",
+      { slug: string },
+      {
+        _id: string;
+        name: string;
+        slug: string;
+        category: string;
+        canonicalUnit?: "g" | "ml" | "unidad";
+        gramsPerUnit?: number;
+        gramsPerMl?: number;
+        createdAt: number;
+      } | null
+    >("ingredients:getBySlug"),
     list: makeFunctionReference<
       "query",
       { limit?: number },
@@ -123,6 +157,9 @@ export const convexFunctions = {
         name: string;
         slug: string;
         category: string;
+        canonicalUnit?: "g" | "ml" | "unidad";
+        gramsPerUnit?: number;
+        gramsPerMl?: number;
         createdAt: number;
       }>
     >("ingredients:list"),
@@ -132,9 +169,20 @@ export const convexFunctions = {
         name: string;
         slug?: string;
         category: string;
+        canonicalUnit?: "g" | "ml" | "unidad";
       },
       { ingredientId: string; slug: string; created: boolean }
     >("ingredients:upsert"),
+    setConversions: makeFunctionReference<
+      "mutation",
+      {
+        slug: string;
+        canonicalUnit?: "g" | "ml" | "unidad";
+        gramsPerUnit?: number;
+        gramsPerMl?: number;
+      },
+      { ingredientId: string }
+    >("ingredients:setConversions"),
     deleteAll: makeFunctionReference<
       "mutation",
       Record<string, never>,
@@ -156,6 +204,9 @@ export const convexFunctions = {
           name: string;
           slug: string;
           category: string;
+          canonicalUnit?: "g" | "ml" | "unidad";
+          gramsPerUnit?: number;
+          gramsPerMl?: number;
         } | null;
       }>
     >("dishIngredients:listByDishWithIngredient"),

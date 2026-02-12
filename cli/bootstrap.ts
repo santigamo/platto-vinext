@@ -1,6 +1,7 @@
 import type { ConvexHttpClient } from "convex/browser";
 
 import { toSlug } from "../shared/normalize";
+import { convertQuantity } from "../shared/units";
 import {
   type BootstrapDishPayload,
   bootstrapDishSchema,
@@ -95,7 +96,9 @@ async function main() {
     } catch (error) {
       failures += 1;
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`[bootstrap] ${progress} FAILED "${dish.nameOriginal}": ${message}`);
+      console.error(
+        `[bootstrap] ${progress} FAILED "${dish.nameOriginal}": ${message}`,
+      );
     }
   }
 
@@ -141,7 +144,9 @@ async function bootstrapDishWithRetries(params: {
   let lastOutput = "";
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    console.log(`  [bootstrap] LLM attempt ${attempt}/${attempts} for "${params.dishName}"...`);
+    console.log(
+      `  [bootstrap] LLM attempt ${attempt}/${attempts} for "${params.dishName}"...`,
+    );
     const userPrompt = [
       `Dish: ${params.dishName}`,
       "Return ONLY JSON with ingredients and totalMacros.",
@@ -162,7 +167,9 @@ async function bootstrapDishWithRetries(params: {
     } catch (llmError) {
       lastError =
         llmError instanceof Error ? llmError.message : String(llmError);
-      console.error(`  [bootstrap] LLM call failed (attempt ${attempt}/${attempts}): ${lastError}`);
+      console.error(
+        `  [bootstrap] LLM call failed (attempt ${attempt}/${attempts}): ${lastError}`,
+      );
       if (attempt === attempts) {
         break;
       }
@@ -175,7 +182,9 @@ async function bootstrapDishWithRetries(params: {
       return bootstrapDishSchema.parse(parsed);
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
-      console.error(`  [bootstrap] Validation failed (attempt ${attempt}/${attempts}): ${lastError}`);
+      console.error(
+        `  [bootstrap] Validation failed (attempt ${attempt}/${attempts}): ${lastError}`,
+      );
       if (attempt === attempts) {
         break;
       }
@@ -212,13 +221,18 @@ async function persistDishBootstrap(
   dish: BootstrapTargetDish,
   payload: BootstrapDishPayload,
 ) {
-  for (const ingredient of payload.ingredients) {
+  const normalizedPayload = await normalizeUnitsAgainstCanonical(
+    convex,
+    payload,
+  );
+  for (const ingredient of normalizedPayload.ingredients) {
     const ingredientResult = await convex.mutation(
       convexFunctions.ingredients.upsert,
       {
         name: ingredient.name,
         slug: toSlug(ingredient.name),
         category: ingredient.category,
+        canonicalUnit: ingredient.unit,
       },
     );
 
@@ -232,11 +246,69 @@ async function persistDishBootstrap(
 
   await convex.mutation(convexFunctions.dishes.setTotalMacros, {
     dishId: dish._id,
-    totalMacros: payload.totalMacros,
+    totalMacros: normalizedPayload.totalMacros,
   });
 }
 
+async function normalizeUnitsAgainstCanonical(
+  convex: ConvexHttpClient,
+  payload: BootstrapDishPayload,
+): Promise<BootstrapDishPayload> {
+  const nextIngredients: BootstrapDishPayload["ingredients"] = [];
+  for (const ingredient of payload.ingredients) {
+    const slug = toSlug(ingredient.name);
+    const existing = await convex.query(convexFunctions.ingredients.getBySlug, {
+      slug,
+    });
+
+    if (
+      !existing?.canonicalUnit ||
+      existing.canonicalUnit === ingredient.unit
+    ) {
+      nextIngredients.push(ingredient);
+      continue;
+    }
+
+    const converted = convertQuantity({
+      quantity: ingredient.quantity,
+      fromUnit: ingredient.unit,
+      toUnit: existing.canonicalUnit,
+      conversions: {
+        gramsPerUnit: existing.gramsPerUnit,
+        gramsPerMl: existing.gramsPerMl,
+      },
+    });
+
+    if (!converted.ok) {
+      throw new Error(
+        [
+          "Bootstrap produced an ingredient with a unit that conflicts with the ingredient canonicalUnit.",
+          `Ingredient: ${existing.name} [${existing.slug}]`,
+          `Incoming: ${ingredient.quantity} ${ingredient.unit}`,
+          `Expected canonicalUnit: ${existing.canonicalUnit}`,
+          `Conversion failed: ${converted.reason}`,
+          "Fix by re-running bootstrap with the correct unit, or set conversions via `ingredients:setConversions`.",
+        ].join("\n"),
+      );
+    }
+
+    nextIngredients.push({
+      ...ingredient,
+      unit: existing.canonicalUnit,
+      quantity: converted.quantity,
+    });
+  }
+
+  return {
+    ...payload,
+    ingredients: nextIngredients,
+  };
+}
+
 main().catch((error) => {
-  console.error("bootstrap failed:", error instanceof Error ? error.stack ?? error.message : String(error));
+  console.error(
+    "bootstrap failed:",
+    error instanceof Error ? (error.stack ?? error.message) : String(error),
+  );
   process.exitCode = 1;
 });

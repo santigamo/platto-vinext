@@ -198,7 +198,9 @@ async function parseDietWithRetries(params: {
     } catch (llmError) {
       lastError =
         llmError instanceof Error ? llmError.message : String(llmError);
-      console.error(`[ingest] LLM call failed (attempt ${attempt}/${attempts}): ${lastError}`);
+      console.error(
+        `[ingest] LLM call failed (attempt ${attempt}/${attempts}): ${lastError}`,
+      );
       if (attempt === attempts) {
         throw new Error(
           `LLM call failed after ${attempts} attempts: ${lastError}`,
@@ -214,7 +216,9 @@ async function parseDietWithRetries(params: {
       return { parsedDiet, rawModelOutput };
     } catch (error) {
       lastError = error instanceof Error ? error.message : String(error);
-      console.error(`[ingest] Validation failed (attempt ${attempt}/${attempts}): ${lastError}`);
+      console.error(
+        `[ingest] Validation failed (attempt ${attempt}/${attempts}): ${lastError}`,
+      );
       if (attempt === attempts) {
         throw new Error(
           `LLM output validation failed after ${attempts} attempts: ${lastError}`,
@@ -402,6 +406,9 @@ async function assertFileExists(filePath: string) {
 }
 
 main().catch((error) => {
-  console.error("ingest failed:", error instanceof Error ? error.stack ?? error.message : String(error));
+  console.error(
+    "ingest failed:",
+    error instanceof Error ? (error.stack ?? error.message) : String(error),
+  );
   process.exitCode = 1;
 });

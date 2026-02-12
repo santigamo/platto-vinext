@@ -12,6 +12,7 @@ type MutationWithHandler<TArgs, TResult> = {
 function createFakeCtx(seed: Partial<Record<string, AnyDoc[]>> = {}) {
   const tables: Record<string, AnyDoc[]> = {
     dishes: [...(seed.dishes ?? [])],
+    ingredients: [...(seed.ingredients ?? [])],
     dishIngredients: [...(seed.dishIngredients ?? [])],
   };
 
@@ -50,6 +51,15 @@ function createFakeCtx(seed: Partial<Record<string, AnyDoc[]>> = {}) {
           };
         },
       };
+    },
+    async get(id: string) {
+      for (const docs of Object.values(tables)) {
+        const found = docs.find((doc) => doc._id === id);
+        if (found) {
+          return found;
+        }
+      }
+      return null;
     },
     async insert(tableName: string, doc: Record<string, unknown>) {
       const id = `${tableName}:${(tables[tableName] ?? []).length + 1}`;
@@ -116,6 +126,14 @@ describe("Phase 1 mutations", () => {
         { created: boolean }
       >
     )._handler;
+
+    await fake.ctx.db.insert("ingredients", {
+      name: "Pechuga de pollo",
+      slug: "pechuga-de-pollo",
+      category: "carnes",
+      canonicalUnit: "g",
+      createdAt: Date.now(),
+    });
 
     const first = await handler(fake.ctx, {
       dishId: "dishes:1",

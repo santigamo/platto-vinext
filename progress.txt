@@ -11,6 +11,7 @@ Started: 2026-02-09
 - Bootstrap ingredient payloads must use a closed vocabulary for units (`g|ml|unidad`) and categories to keep downstream shopping logic predictable.
 - Before persisting generated plans, validate day-index coverage and meal-key completeness, and keep plan creation atomic (`dietPlans.create` + `dietPlanEntries.replaceForPlan`).
 - Shopping aggregation should sum by `ingredientSlug + unit`, round by configured steps, then convert large quantities (`g->kg`, `ml->L`).
+- Units: Persist a canonical unit per ingredient and normalize dish-ingredient writes to that unit (with explicit conversion metadata when needed); shopping should fail fast if unit conflicts exist.
 - CLI inspection flows should rely on dedicated Convex `list`/`listRecent` queries to keep stats consistent and avoid duplicated DB logic.
 - Shared LLM output parsing lives in `cli/utils/json.ts`; do not duplicate `parseJsonObject` in individual CLI scripts.
 - Generation parameters (e.g. `people`) are persisted in `dietPlans` so downstream commands can default from plan context.
@@ -469,4 +470,17 @@ Started: 2026-02-09
 - Files changed: cli/utils/io.ts, cli/utils/io.generate.test.ts, cli/generate.ts, cli/list.ts, prompts/generate-plan.txt, README.md, plan.md, progress.txt
 - **Learnings for future iterations:**
   - Keep pairing rules deterministic in code (copy pairs after generation) so plan persistence never depends on LLM compliance.
+---
+
+## [2026-02-12 12:30 CET] - [Canonical units + conflict detection]
+- Enforced strict unit rules in bootstrap (bebidas=ml, huevos=unidad, lacteos=g|ml, else g) via prompt + Zod validation.
+- Bootstrap now normalizes ingredient units against existing `ingredients.canonicalUnit` (converting when metadata allows, failing with an actionable error otherwise).
+- Added `ingredients.canonicalUnit` + optional conversion metadata (`gramsPerUnit`, `gramsPerMl`) and normalized writes in `dishIngredients:upsert` (convert when possible, error with actionable message otherwise).
+- Added unit-conflict detection to shopping aggregation (fail fast instead of printing duplicate lines), plus `cli:list stats --detail` to surface conflicts.
+- Added `admin:normalizeIngredientUnits` to backfill/normalize existing `dishIngredients` to canonical units (supports `dryRun`).
+- Files changed: README.md, cli/bootstrap.ts, cli/generate.ts, cli/ingest.ts, cli/list.ts, cli/shopping.ts, cli/utils/bootstrapSchemas.ts, cli/utils/bootstrapSchemas.test.ts, cli/utils/convex.ts, cli/utils/io.ts, cli/utils/io.generate.test.ts, cli/utils/shoppingAggregator.ts, cli/utils/shoppingAggregator.test.ts, convex/admin.ts, convex/dishIngredients.ts, convex/ingredients.ts, convex/phase1.mutations.test.ts, convex/schema.ts, prompts/bootstrap-dish.txt, shared/units.ts, shared/units.test.ts, progress.txt
+- **Learnings for future iterations:**
+  - If the same ingredient slug can appear in multiple units, it's better to fail shopping generation than to output a misleading list; fix upstream or add explicit conversions.
+  - Keep bootstrap unit policy strict and validated (prompt + schema) to avoid downstream aggregation ambiguity.
+  - When adding Convex-side normalization logic, update local mutation tests to include any new `ctx.db.*` calls.
 ---

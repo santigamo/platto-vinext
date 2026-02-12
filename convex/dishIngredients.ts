@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 
+import { convertQuantity, type Unit } from "../shared/units";
 import { mutation, query } from "./_generated/server";
 import { unitValidator } from "./lib/validators";
 
@@ -50,6 +51,49 @@ export const upsert = mutation({
     unit: unitValidator,
   },
   handler: async (ctx, args) => {
+    const ingredient = await ctx.db.get(args.ingredientId);
+    if (!ingredient) {
+      throw new Error(`Ingredient not found: ${args.ingredientId}`);
+    }
+
+    const canonicalUnit: Unit | undefined = ingredient.canonicalUnit;
+    if (!canonicalUnit) {
+      await ctx.db.patch(ingredient._id, { canonicalUnit: args.unit });
+    }
+
+    const targetUnit: Unit = canonicalUnit ?? args.unit;
+    let quantity = args.quantity;
+
+    if (args.unit !== targetUnit) {
+      const conversion = convertQuantity({
+        quantity: args.quantity,
+        fromUnit: args.unit,
+        toUnit: targetUnit,
+        conversions: {
+          gramsPerUnit: ingredient.gramsPerUnit,
+          gramsPerMl: ingredient.gramsPerMl,
+        },
+      });
+
+      if (!conversion.ok) {
+        const dish = await ctx.db.get(args.dishId);
+        const dishName = dish ? dish.nameOriginal : String(args.dishId);
+        throw new Error(
+          [
+            "Unit mismatch for ingredient mapping.",
+            `Dish: ${dishName}`,
+            `Ingredient: ${ingredient.name} [${ingredient.slug}]`,
+            `Incoming: ${args.quantity} ${args.unit}`,
+            `Expected canonicalUnit: ${targetUnit}`,
+            `Conversion failed: ${conversion.reason}`,
+            "Fix by re-bootstrapping the dish with the canonical unit, or set conversions via `ingredients:setConversions`.",
+          ].join("\n"),
+        );
+      }
+
+      quantity = conversion.quantity;
+    }
+
     const existing = await ctx.db
       .query("dishIngredients")
       .withIndex("by_dish_ingredient", (q) =>
@@ -59,13 +103,18 @@ export const upsert = mutation({
 
     if (existing) {
       await ctx.db.patch(existing._id, {
-        quantity: args.quantity,
-        unit: args.unit,
+        quantity,
+        unit: targetUnit,
       });
       return { relationId: existing._id, created: false };
     }
 
-    const relationId = await ctx.db.insert("dishIngredients", args);
+    const relationId = await ctx.db.insert("dishIngredients", {
+      dishId: args.dishId,
+      ingredientId: args.ingredientId,
+      quantity,
+      unit: targetUnit,
+    });
     return { relationId, created: true };
   },
 });

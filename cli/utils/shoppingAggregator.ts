@@ -22,6 +22,13 @@ export type ShoppingItem = {
   unit: "g" | "kg" | "ml" | "L" | "unidad";
 };
 
+export type ShoppingUnitConflict = {
+  ingredientName: string;
+  ingredientSlug: string;
+  category: string;
+  units: ShoppingUnit[];
+};
+
 export function buildShoppingAggregation(params: {
   dishes: DishIngredientRow[];
   people: number;
@@ -30,6 +37,15 @@ export function buildShoppingAggregation(params: {
 }) {
   const missingDishMappings: string[] = [];
   const missingIngredients: string[] = [];
+  const unitsBySlug = new Map<
+    string,
+    {
+      ingredientName: string;
+      ingredientSlug: string;
+      category: string;
+      units: Set<ShoppingUnit>;
+    }
+  >();
   const buckets = new Map<
     string,
     {
@@ -52,6 +68,18 @@ export function buildShoppingAggregation(params: {
         missingIngredients.push(dish.dishName);
         continue;
       }
+
+      let unitBucket = unitsBySlug.get(row.ingredient.slug);
+      if (!unitBucket) {
+        unitBucket = {
+          ingredientName: row.ingredient.name,
+          ingredientSlug: row.ingredient.slug,
+          category: row.ingredient.category,
+          units: new Set<ShoppingUnit>(),
+        };
+        unitsBySlug.set(row.ingredient.slug, unitBucket);
+      }
+      unitBucket.units.add(row.unit);
 
       const bucketKey = `${row.ingredient.slug}|${row.unit}`;
       const existing = buckets.get(bucketKey);
@@ -81,10 +109,27 @@ export function buildShoppingAggregation(params: {
       return a.ingredientName.localeCompare(b.ingredientName);
     });
 
+  const unitConflicts: ShoppingUnitConflict[] = [];
+  for (const bucket of unitsBySlug.values()) {
+    const units = [...bucket.units.values()].sort();
+    if (units.length > 1) {
+      unitConflicts.push({
+        ingredientName: bucket.ingredientName,
+        ingredientSlug: bucket.ingredientSlug,
+        category: bucket.category,
+        units,
+      });
+    }
+  }
+  unitConflicts.sort((a, b) =>
+    a.ingredientName.localeCompare(b.ingredientName),
+  );
+
   return {
     items,
     missingDishMappings: [...new Set(missingDishMappings)].sort(),
     missingIngredients: [...new Set(missingIngredients)].sort(),
+    unitConflicts,
   };
 }
 

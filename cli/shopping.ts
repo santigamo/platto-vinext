@@ -86,16 +86,26 @@ async function main() {
 
   if (
     aggregation.missingDishMappings.length > 0 ||
-    aggregation.missingIngredients.length > 0
+    aggregation.missingIngredients.length > 0 ||
+    aggregation.unitConflicts.length > 0
   ) {
     throw new Error(
       [
-        "Cannot generate shopping list because some dishes are not fully mapped.",
+        "Cannot generate shopping list due to data issues.",
         aggregation.missingDishMappings.length > 0
           ? `Dishes without ingredients: ${aggregation.missingDishMappings.join(", ")}`
           : "",
         aggregation.missingIngredients.length > 0
           ? `Dishes with broken ingredient references: ${aggregation.missingIngredients.join(", ")}`
+          : "",
+        aggregation.unitConflicts.length > 0
+          ? [
+              "Ingredients with inconsistent units (same slug appears with multiple units):",
+              ...aggregation.unitConflicts.map(
+                (c) =>
+                  `- ${c.ingredientName} [${c.ingredientSlug}] (${c.category}): ${c.units.join(" + ")}`,
+              ),
+            ].join("\n")
           : "",
         "Run `pnpm cli:bootstrap -- --unmapped` and retry.",
       ]
@@ -173,6 +183,9 @@ function pipeToCommand(
 }
 
 main().catch((error) => {
-  console.error("shopping failed:", error instanceof Error ? error.stack ?? error.message : String(error));
+  console.error(
+    "shopping failed:",
+    error instanceof Error ? (error.stack ?? error.message) : String(error),
+  );
   process.exitCode = 1;
 });

@@ -56,6 +56,7 @@ describe("buildShoppingAggregation", () => {
 
     expect(result.missingDishMappings).toEqual([]);
     expect(result.missingIngredients).toEqual([]);
+    expect(result.unitConflicts).toEqual([]);
 
     const pollo = result.items.find(
       (item) => item.ingredientSlug === "pechuga-de-pollo",
@@ -81,6 +82,56 @@ describe("buildShoppingAggregation", () => {
 
     expect(result.missingDishMappings).toEqual(["Sin mapear"]);
     expect(result.missingIngredients).toEqual(["Con hueco"]);
+    expect(result.unitConflicts).toEqual([]);
+  });
+
+  it("reports unit conflicts for same ingredient slug", () => {
+    const result = buildShoppingAggregation({
+      dishes: [
+        {
+          dishId: "d1",
+          dishName: "Ensalada",
+          ingredients: [
+            {
+              quantity: 100,
+              unit: "g",
+              ingredient: {
+                name: "Pimiento rojo",
+                slug: "pimiento-rojo",
+                category: "verduras",
+              },
+            },
+          ],
+        },
+        {
+          dishId: "d2",
+          dishName: "Otro",
+          ingredients: [
+            {
+              quantity: 2,
+              unit: "unidad",
+              ingredient: {
+                name: "Pimiento rojo",
+                slug: "pimiento-rojo",
+                category: "verduras",
+              },
+            },
+          ],
+        },
+      ],
+      people: 1,
+      roundGrams: 5,
+      roundMl: 10,
+    });
+
+    expect(result.unitConflicts).toEqual([
+      {
+        ingredientName: "Pimiento rojo",
+        ingredientSlug: "pimiento-rojo",
+        category: "verduras",
+        units: ["g", "unidad"],
+      },
+    ]);
   });
 });
 

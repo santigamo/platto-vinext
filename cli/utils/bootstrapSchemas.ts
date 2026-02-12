@@ -26,6 +26,42 @@ const ingredientSchema = z
     unit: z.enum(BOOTSTRAP_UNITS),
     category: z.enum(BOOTSTRAP_CATEGORIES),
   })
+  .superRefine((value, ctx) => {
+    if (value.category === "bebidas" && value.unit !== "ml") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `unit must be "ml" for category "${value.category}"`,
+        path: ["unit"],
+      });
+    }
+
+    if (value.category === "huevos" && value.unit !== "unidad") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `unit must be "unidad" for category "${value.category}"`,
+        path: ["unit"],
+      });
+    }
+
+    const allowsUnidad = value.category === "huevos";
+    if (!allowsUnidad && value.unit === "unidad") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `"unidad" is only allowed for category "huevos"`,
+        path: ["unit"],
+      });
+    }
+
+    const allowsMl =
+      value.category === "bebidas" || value.category === "lacteos";
+    if (!allowsMl && value.unit === "ml") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: `"ml" is only allowed for categories "bebidas" and "lacteos"`,
+        path: ["unit"],
+      });
+    }
+  })
   .strict();
 
 export const bootstrapDishSchema = z
