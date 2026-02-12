@@ -218,6 +218,8 @@ pnpm cli:record --week-start 2026-02-16 --people 2
 | `--people N` | Personas (para generate) |
 | `--no-clear` | No limpia la terminal |
 | `--no-pause` | No pide Enter entre pasos |
+| `--continue-on-error` | Sigue aunque falle alguna ingesta |
+| `--ingest-concurrency N` | Paraleliza ingestas (default 1; para grabar, mejor 1) |
 | `--bootstrap-max N` | Limita platos a bootstrap |
 | `--skip-bootstrap` | Salta bootstrap (probablemente rompe shopping) |
 | `--preferences ruta.md` | Override del archivo de preferencias |

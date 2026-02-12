@@ -55,6 +55,8 @@ export type RecordCliArgs = {
   people: number;
   clear: boolean;
   pause: boolean;
+  continueOnError: boolean;
+  ingestConcurrency: number;
   skipBootstrap: boolean;
   bootstrapMax?: number;
   allowUnmapped: boolean;
@@ -492,6 +494,8 @@ export function parseRecordArgs(argv: string[]): RecordCliArgs {
     people: 1,
     clear: true,
     pause: true,
+    continueOnError: false,
+    ingestConcurrency: 1,
     skipBootstrap: false,
     bootstrapMax: undefined,
     allowUnmapped: false,
@@ -537,6 +541,19 @@ export function parseRecordArgs(argv: string[]): RecordCliArgs {
       case "--no-pause":
         parsed.pause = false;
         break;
+      case "--continue-on-error":
+        parsed.continueOnError = true;
+        break;
+      case "--ingest-concurrency": {
+        const value = Number.parseInt(readValue("--ingest-concurrency"), 10);
+        if (!Number.isFinite(value) || value <= 0 || value > 10) {
+          throw new Error(
+            "--ingest-concurrency must be an integer between 1 and 10",
+          );
+        }
+        parsed.ingestConcurrency = value;
+        break;
+      }
       case "--skip-bootstrap":
         parsed.skipBootstrap = true;
         break;
@@ -561,7 +578,7 @@ export function parseRecordArgs(argv: string[]): RecordCliArgs {
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.weekStart)) {
     throw new Error(
-      "Missing or invalid --week-start (expected YYYY-MM-DD). Usage: pnpm cli:record --week-start YYYY-MM-DD [--diets-dir data/diets] [--people 2] [--no-clear] [--no-pause] [--bootstrap-max N] [--skip-bootstrap] [--allow-unmapped] [--preferences data/preferences.md]",
+      "Missing or invalid --week-start (expected YYYY-MM-DD). Usage: pnpm cli:record --week-start YYYY-MM-DD [--diets-dir data/diets] [--people 2] [--no-clear] [--no-pause] [--continue-on-error] [--ingest-concurrency N] [--bootstrap-max N] [--skip-bootstrap] [--allow-unmapped] [--preferences data/preferences.md]",
     );
   }
 
