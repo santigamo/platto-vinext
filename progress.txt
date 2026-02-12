@@ -492,3 +492,11 @@ Started: 2026-02-09
 - **Learnings for future iterations:**
   - `cli:generate` does not print the plan entries; for demos use `cli:list plans --detail --limit 1` after generation.
 ---
+
+## [2026-02-12 12:59 CET] - [Record: ingest all diets images]
+- Updated `cli:record` to ingest *all* images in `data/diets/` (or `--diets-dir`), and removed the built-in image preview step.
+- Updated README and CLI flags accordingly.
+- Files changed: cli/record.ts, cli/utils/io.ts, README.md, progress.txt
+- **Learnings for future iterations:**
+  - Keep the recording flow deterministic by sorting filenames in the diets directory before ingestion.
+---

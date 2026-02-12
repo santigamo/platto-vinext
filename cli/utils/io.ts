@@ -50,10 +50,9 @@ export type ListCliArgs = {
 };
 
 export type RecordCliArgs = {
-  imagePath: string;
+  dietsDir: string;
   weekStart: string;
   people: number;
-  preview: boolean;
   clear: boolean;
   pause: boolean;
   skipBootstrap: boolean;
@@ -488,10 +487,9 @@ export async function promptText(prompt: string): Promise<string> {
 
 export function parseRecordArgs(argv: string[]): RecordCliArgs {
   const parsed: RecordCliArgs = {
-    imagePath: "",
+    dietsDir: "data/diets",
     weekStart: "",
     people: 1,
-    preview: true,
     clear: true,
     pause: true,
     skipBootstrap: false,
@@ -503,12 +501,7 @@ export function parseRecordArgs(argv: string[]): RecordCliArgs {
   for (let i = 0; i < argv.length; i += 1) {
     const token = argv[i];
     if (!token.startsWith("--")) {
-      if (!parsed.imagePath) {
-        parsed.imagePath = token;
-      } else {
-        throw new Error(`Unexpected positional arg: ${token}`);
-      }
-      continue;
+      throw new Error(`Unexpected positional arg: ${token}`);
     }
 
     const [flag, inlineValue] = token.split("=", 2);
@@ -524,6 +517,9 @@ export function parseRecordArgs(argv: string[]): RecordCliArgs {
     };
 
     switch (flag) {
+      case "--diets-dir":
+        parsed.dietsDir = readValue("--diets-dir");
+        break;
       case "--week-start":
         parsed.weekStart = readValue("--week-start");
         break;
@@ -535,9 +531,6 @@ export function parseRecordArgs(argv: string[]): RecordCliArgs {
         parsed.people = value;
         break;
       }
-      case "--no-preview":
-        parsed.preview = false;
-        break;
       case "--no-clear":
         parsed.clear = false;
         break;
@@ -566,14 +559,10 @@ export function parseRecordArgs(argv: string[]): RecordCliArgs {
     }
   }
 
-  if (!parsed.imagePath) {
-    throw new Error(
-      "Usage: pnpm cli:record <image-path> --week-start YYYY-MM-DD [--people 2] [--no-preview] [--no-clear] [--no-pause] [--bootstrap-max N] [--skip-bootstrap] [--allow-unmapped] [--preferences data/preferences.md]",
-    );
-  }
-
   if (!/^\d{4}-\d{2}-\d{2}$/.test(parsed.weekStart)) {
-    throw new Error("Missing or invalid --week-start (expected YYYY-MM-DD)");
+    throw new Error(
+      "Missing or invalid --week-start (expected YYYY-MM-DD). Usage: pnpm cli:record --week-start YYYY-MM-DD [--diets-dir data/diets] [--people 2] [--no-clear] [--no-pause] [--bootstrap-max N] [--skip-bootstrap] [--allow-unmapped] [--preferences data/preferences.md]",
+    );
   }
 
   const [year, month, day] = parsed.weekStart.split("-").map(Number);

@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { readdir } from "node:fs/promises";
 import path from "node:path";
 
 import { parseRecordArgs, promptText } from "./utils/io";
@@ -11,30 +12,40 @@ async function main() {
   }
 
   console.log("[record] Build-in-public run");
-  console.log(`[record] image=${args.imagePath}`);
+  console.log(`[record] diets_dir=${args.dietsDir}`);
   console.log(`[record] week_start=${args.weekStart}`);
   console.log(`[record] people=${args.people}`);
-  console.log(`[record] preview=${args.preview ? "yes" : "no"}`);
   console.log(`[record] pause=${args.pause ? "yes" : "no"}`);
   console.log("");
 
-  if (args.preview) {
-    console.log(`[record] Opening diet image preview: ${args.imagePath}`);
-    await openPreview(args.imagePath);
-    await pauseIfEnabled(args, "Image preview opened. Start recording now?");
-  } else {
-    await pauseIfEnabled(args, "Start recording now?");
+  const images = await listDietImages(args.dietsDir);
+  if (images.length === 0) {
+    throw new Error(`No diet images found in: ${args.dietsDir}`);
   }
 
-  await runStep(args, "Ingest", [
-    "pnpm",
-    [
-      "cli:ingest",
-      args.imagePath,
-      "--yes",
-      ...(args.preferencesPath ? ["--preferences", args.preferencesPath] : []),
-    ],
-  ]);
+  console.log(`[record] Found ${images.length} diet images:`);
+  for (const img of images) {
+    console.log(`- ${img}`);
+  }
+  console.log("");
+
+  await pauseIfEnabled(args, "Start recording now?");
+
+  for (let i = 0; i < images.length; i += 1) {
+    const img = images[i];
+    const progress = `(${i + 1}/${images.length})`;
+    await runStep(args, `Ingest ${progress}`, [
+      "pnpm",
+      [
+        "cli:ingest",
+        img,
+        "--yes",
+        ...(args.preferencesPath
+          ? ["--preferences", args.preferencesPath]
+          : []),
+      ],
+    ]);
+  }
 
   if (!args.skipBootstrap) {
     await runStep(args, "Bootstrap", [
@@ -105,17 +116,27 @@ function clearScreen() {
   process.stdout.write("\x1b[2J\x1b[H");
 }
 
-async function openPreview(imagePath: string): Promise<void> {
-  const resolved = path.resolve(imagePath);
-  if (process.platform === "darwin") {
-    await runCommand("open", [resolved]);
-    return;
-  }
-  if (process.platform === "win32") {
-    await runCommand("cmd", ["/c", "start", "", resolved]);
-    return;
-  }
-  await runCommand("xdg-open", [resolved]);
+async function listDietImages(dietsDir: string): Promise<string[]> {
+  const resolvedDir = path.resolve(dietsDir);
+  const entries = await readdir(resolvedDir, { withFileTypes: true });
+  const images = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name)
+    .filter((name) => isImageFile(name))
+    .map((name) => path.join(resolvedDir, name))
+    .sort((a, b) => a.localeCompare(b));
+  return images;
+}
+
+function isImageFile(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    lower.endsWith(".jpg") ||
+    lower.endsWith(".jpeg") ||
+    lower.endsWith(".png") ||
+    lower.endsWith(".webp") ||
+    lower.endsWith(".avif")
+  );
 }
 
 async function runCommand(command: string, args: string[]): Promise<void> {

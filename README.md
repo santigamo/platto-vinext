@@ -204,17 +204,18 @@ pnpm cli:list stats
 
 ### 6. Grabacion (build in public)
 
-`cli:record` orquesta una demo en terminal: abre preview de la imagen y corre `ingest -> bootstrap -> generate -> shopping`, imprimiendo el plan generado (`cli:list plans --detail --limit 1`).
+`cli:record` orquesta una demo en terminal: corre `ingest (todas las imagenes en data/diets) -> bootstrap -> generate -> shopping`, e imprime el plan generado (`cli:list plans --detail --limit 1`).
 
 ```bash
-pnpm cli:record data/diets/dieta-01.jpg --week-start 2026-02-16 --people 2
+# Ingiere todas las imagenes dentro de data/diets/
+pnpm cli:record --week-start 2026-02-16 --people 2
 ```
 
 | Flag | Descripcion |
 |------|-------------|
 | `--week-start YYYY-MM-DD` | Obligatorio (lunes) |
+| `--diets-dir path` | Directorio con imagenes (default: `data/diets`) |
 | `--people N` | Personas (para generate) |
-| `--no-preview` | No abre la imagen |
 | `--no-clear` | No limpia la terminal |
 | `--no-pause` | No pide Enter entre pasos |
 | `--bootstrap-max N` | Limita platos a bootstrap |
