@@ -30,6 +30,12 @@ describe("dayLabelToIndex", () => {
     expect(dayLabelToIndex("miércoles")).toBe(2);
     expect(dayLabelToIndex("Friday")).toBe(4);
   });
+
+  it("accepts truncated OCR day labels", () => {
+    expect(dayLabelToIndex("MIERCOL")).toBe(2);
+    expect(dayLabelToIndex("Miercol")).toBe(2);
+    expect(dayLabelToIndex("Sab")).toBe(5);
+  });
 });
 
 describe("extractUniqueDishNames", () => {
