@@ -29,7 +29,7 @@
 ### Bootstrap
 
 - Persist macros at dish level and use `ingredients:upsert` + `dishIngredients:upsert` to avoid duplicate ingredients or duplicate dish-ingredient links.
-- Enforce a closed category/unit vocabulary in bootstrap schema so shopping aggregation stays consistent (`g|ml|unidad`).
+- Enforce a closed vocabulary for units (`g|ml|unidad`) and categories, and normalize bootstrap writes against `ingredients.canonicalUnit` (convert when metadata allows; otherwise fail with an actionable error).
 
 ### Generate
 
@@ -40,7 +40,7 @@
 ### Shopping
 
 - Shopping list generation must fail fast when any planned dish lacks ingredient mappings, with a clear remediation (`cli/bootstrap -- --unmapped`).
-- Aggregate shopping totals by `ingredientSlug + unit`, then apply rounding and only then convert thresholds (`g->kg`, `ml->L`).
+- Aggregate shopping totals by `ingredientSlug + unit`, but fail fast if the same `ingredientSlug` appears with multiple units (data inconsistency). Then apply rounding and only then convert thresholds (`g->kg`, `ml->L`).
 
 ### List / Stats
 
