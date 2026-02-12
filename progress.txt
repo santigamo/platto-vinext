@@ -20,7 +20,8 @@ Started: 2026-02-09
 - Reuse `shared/normalize.ts` from both `cli/` and `convex/`; avoid CLI imports from `convex/lib/*`.
 - For Mistral Basic OCR, parse only `pages[].markdown` as extracted text (no legacy `text` fallback path).
 - Preferences memory must be optional: missing `data/preferences.md` is a safe no-op for ingest/bootstrap/generate.
-- For `generate`, parse only fenced YAML for deterministic rules (`hard`, `soft`, `substitutions`, `avoid`) and use free-form `Global` + `Generate` text only as bounded LLM context.
+- For `generate`, parse only fenced YAML for deterministic rules (`hard`, `soft`, `substitutions`, `avoid`, `freeSlots`, `requireProteinShakeDaily`) and use free-form `Global` + `Generate` text only as bounded LLM context.
+- Keep `generate` robust with two layers: LLM composition/review for quality, then deterministic post-enforcement for strict preferences (e.g. free slots and mandatory daily shake).
 - Generate plan structure: week always starts on Monday; always 6 days (Mon-Sat) with pairing 0=3, 1=4, 2=5 to simplify meal prep.
 - Always bound preference context sent to LLM with deterministic truncation (first N lines, then N chars) and warn in CLI logs.
 - For plan auditing, `cli:list plans --detail` should print by `dayIndex` and `MEAL_TYPES` order with resolved dish names.
@@ -499,4 +500,48 @@ Started: 2026-02-09
 - Files changed: cli/record.ts, cli/utils/io.ts, README.md, progress.txt
 - **Learnings for future iterations:**
   - Keep the recording flow deterministic by sorting filenames in the diets directory before ingestion.
+---
+
+## [2026-02-12 13:59 CET] - [Generate post-review + free slots + daily protein shake]
+- Extended `generate` preferences YAML with `freeSlots` and `requireProteinShakeDaily`, including validation and warnings for invalid slots.
+- Added a two-pass LLM flow in `cli:generate`: compose plan first, then run a review pass with explicit issues (free slots, daily shake, kefir repetition, dessert completeness) before persistence.
+- Added deterministic post-enforcement after LLM review (`freeSlots` emptied, protein shake forced in `merienda`) plus an actionable error when no protein-shake candidate exists.
+- Added Sunday-preference warning for generate (current planner runs Monday-Saturday only).
+- Added a dedicated review prompt and helper utilities/tests for review issue detection and enforcement.
+- Updated README + preferences example docs for the new YAML keys and two-pass generate behavior.
+- Files changed:
+  - cli/generate.ts
+  - cli/utils/preferences.ts
+  - cli/utils/preferences.test.ts
+  - cli/utils/generateReview.ts
+  - cli/utils/generateReview.test.ts
+  - prompts/generate-plan.txt
+  - prompts/generate-plan-review.txt
+  - data/preferences.example.md
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - Keep subjective quality improvements in a review pass, but enforce strict user requirements deterministically before writing to DB.
+  - For preference-driven empty meal slots, keep schema compatibility by persisting no entries for that meal type instead of changing DB contracts.
+  - Protein-shake requirements should validate candidate availability early and fail with remediation instructions if missing.
+---
+
+## [2026-02-12 18:37 CET] - [Generate slot suitability + bootstrap portion guardrails]
+- Improved generate review heuristics to enforce meal-type suitability (avoid main meals as breakfast/snacks) and reduce sweet-treat overload when alternatives exist.
+- Extended generate prompt with explicit meal-type suitability and sweet-treat limiting guidance.
+- Improved bootstrap prompt to require per-person/per-serving quantities with portion sanity examples (notably sushi).
+- Added bootstrap schema guardrails to reject obviously inflated portions (rice/nori/soy sauce/chocolate/gelatin/protein powder) to prevent exaggerated shopping lists.
+- Updated README with the new bootstrap portion assumptions and guardrails.
+- Files changed:
+  - cli/utils/generateReview.ts
+  - cli/utils/generateReview.test.ts
+  - prompts/generate-plan.txt
+  - prompts/bootstrap-dish.txt
+  - cli/utils/bootstrapSchemas.ts
+  - cli/utils/bootstrapSchemas.test.ts
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - When the candidate dish pool is small, enforce “slot suitability” in review to stop LLM from placing soups/stews/sushi into desayuno/almuerzo/merienda.
+  - Bootstrap should assume per-person servings; add lightweight schema guardrails for high-variance ingredients to keep shopping totals realistic.
 ---

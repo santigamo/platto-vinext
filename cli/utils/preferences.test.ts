@@ -34,6 +34,8 @@ describe("loadPreferences", () => {
     expect(result.exists).toBe(false);
     expect(result.sections.global).toBe("");
     expect(result.generate.hard).toEqual([]);
+    expect(result.generate.freeSlots).toEqual([]);
+    expect(result.generate.requireProteinShakeDaily).toBe(false);
   });
 
   it("loads sections and parse generate YAML block from Generate section", async () => {
@@ -62,6 +64,9 @@ describe("loadPreferences", () => {
         '  "yogur natural": "kefir"',
         "avoid:",
         '  - "higado"',
+        "freeSlots:",
+        '  - "post_almuerzo"',
+        "requireProteinShakeDaily: true",
         "```",
       ].join("\n"),
       "utf8",
@@ -76,6 +81,8 @@ describe("loadPreferences", () => {
     expect(result.generate.soft).toEqual(["Priorizar cenas ligeras"]);
     expect(result.generate.substitutions["yogur natural"]).toBe("kefir");
     expect(result.generate.avoid).toEqual(["higado"]);
+    expect(result.generate.freeSlots).toEqual(["post_almuerzo"]);
+    expect(result.generate.requireProteinShakeDaily).toBe(true);
   });
 
   it("keeps backward compatibility with Generate (No-LLM) section", async () => {
@@ -136,6 +143,31 @@ describe("loadPreferences", () => {
     expect(result.generate.hard).toEqual([]);
     expect(result.generate.soft).toEqual([]);
     expect(result.warnings.some((item) => item.includes("ignored"))).toBe(true);
+  });
+
+  it("ignores invalid freeSlots values with warning", async () => {
+    const tempDir = await mkdtemp(path.join(os.tmpdir(), "prefs-"));
+    tempDirs.push(tempDir);
+    const filePath = path.join(tempDir, "preferences.md");
+
+    await writeFile(
+      filePath,
+      [
+        "## Generate",
+        "```yaml",
+        "freeSlots:",
+        '  - "post_almuerzo"',
+        '  - "media_manana"',
+        "```",
+      ].join("\n"),
+      "utf8",
+    );
+
+    const result = await loadPreferences({ pathOverride: filePath });
+    expect(result.generate.freeSlots).toEqual(["post_almuerzo"]);
+    expect(
+      result.warnings.some((item) => item.includes("freeSlots value")),
+    ).toBe(true);
   });
 });
 

@@ -9,6 +9,12 @@ import {
   validateGeneratedPlan,
 } from "./utils/generatePlanner";
 import {
+  applyFreeSlots,
+  buildReviewIssues,
+  enforceDailyProteinShake,
+  findProteinShakeCandidate,
+} from "./utils/generateReview";
+import {
   assertGeneratedPlanSlugsExist,
   flattenGeneratedPlan,
   type GeneratedPlan,
@@ -20,6 +26,7 @@ import { parseJsonObject } from "./utils/json";
 import { runLlm } from "./utils/llm";
 import {
   appendPreferencesToSystemPrompt,
+  type GeneratePreferences,
   loadPreferences,
   preferencesContextFor,
 } from "./utils/preferences";
@@ -50,6 +57,11 @@ async function main() {
   if (Object.keys(preferences.generate.substitutions).length > 0) {
     console.log(
       "[preferences] Generate substitutions were loaded but are not yet applied in this iteration.",
+    );
+  }
+  if (/\bdoming(?:o|os)\b/i.test(preferences.sections.generate)) {
+    console.log(
+      "[preferences] Warning: generate currently plans only Monday-Saturday; Sunday preferences are ignored.",
     );
   }
 
@@ -108,6 +120,7 @@ async function main() {
         notes,
         hardRules: hard,
         softRules: soft,
+        generatePreferences: preferences.generate,
         preferencesContext: preferencesContextFor("generate", preferences),
       });
   const generatedEntries = generateResult.entries;
@@ -120,6 +133,9 @@ async function main() {
     preferenceHardRulesCount: hardFromPreferences.length,
     preferenceSoftRulesCount: preferences.generate.soft.length,
     preferenceAvoidCount: preferences.generate.avoid.length,
+    preferenceFreeSlotsCount: preferences.generate.freeSlots.length,
+    preferenceRequireProteinShakeDaily:
+      preferences.generate.requireProteinShakeDaily,
     rawCandidates: rawCandidates.length,
     filteredCandidates: candidates.length,
     hardFilteringWarnings: hardFiltered.warnings,
@@ -170,6 +186,8 @@ function printSummary(params: {
   preferenceHardRulesCount: number;
   preferenceSoftRulesCount: number;
   preferenceAvoidCount: number;
+  preferenceFreeSlotsCount: number;
+  preferenceRequireProteinShakeDaily: boolean;
   rawCandidates: number;
   filteredCandidates: number;
   hardFilteringWarnings: string[];
@@ -188,7 +206,7 @@ function printSummary(params: {
     `Rules classified: hard=${params.hardRulesCount}, soft=${params.softRulesCount}`,
   );
   console.log(
-    `Preferences (generate YAML): hard=${params.preferenceHardRulesCount}, soft=${params.preferenceSoftRulesCount}, avoid=${params.preferenceAvoidCount}`,
+    `Preferences (generate YAML): hard=${params.preferenceHardRulesCount}, soft=${params.preferenceSoftRulesCount}, avoid=${params.preferenceAvoidCount}, freeSlots=${params.preferenceFreeSlotsCount}, proteinShakeDaily=${params.preferenceRequireProteinShakeDaily ? "yes" : "no"}`,
   );
   console.log(
     `Candidates: raw=${params.rawCandidates}, after hard filters=${params.filteredCandidates}`,
@@ -222,15 +240,19 @@ async function generateWithLlm(params: {
   notes: string;
   hardRules: string[];
   softRules: string[];
+  generatePreferences: GeneratePreferences;
   preferencesContext: string;
 }) {
   if (params.candidates.length === 0) {
     throw new Error("Cannot generate with LLM without candidate dishes.");
   }
 
-  const prompt = await loadPrompt("generate-plan.txt");
-  const promptWithPreferences = appendPreferencesToSystemPrompt(
-    prompt,
+  const composePrompt = appendPreferencesToSystemPrompt(
+    await loadPrompt("generate-plan.txt"),
+    params.preferencesContext,
+  );
+  const reviewPrompt = appendPreferencesToSystemPrompt(
+    await loadPrompt("generate-plan-review.txt"),
     params.preferencesContext,
   );
 
@@ -249,23 +271,105 @@ async function generateWithLlm(params: {
   });
 
   const { plan: generatedPlan, reasoning } = await parsePlanWithRetries({
+    stage: "compose",
     retries: GENERATE_LLM_RETRIES,
     provider: params.env.LLM_PROVIDER,
     model: params.env.LLM_MODEL,
-    systemPrompt: promptWithPreferences,
+    systemPrompt: composePrompt,
     userPrompt,
   });
 
-  if (reasoning) {
-    console.log(`[generate] LLM reasoning:\n${reasoning}`);
-  }
-
-  validateGeneratedPlanShape(generatedPlan, GENERATE_DAYS);
   const candidateSlugSet = new Set(
     candidatePool.map((candidate) => candidate.slug),
   );
+  validateGeneratedPlanShape(generatedPlan, GENERATE_DAYS);
   assertGeneratedPlanSlugsExist(generatedPlan, candidateSlugSet);
-  const pairedPlan = applyDayPairingToPlan(generatedPlan);
+
+  const proteinShakeCandidate = params.generatePreferences
+    .requireProteinShakeDaily
+    ? findProteinShakeCandidate(candidatePool)
+    : null;
+  if (
+    params.generatePreferences.requireProteinShakeDaily &&
+    !proteinShakeCandidate
+  ) {
+    throw new Error(
+      "requireProteinShakeDaily is enabled but no protein-shake dish is available in candidates. Add one via ingest/bootstrap or disable this preference.",
+    );
+  }
+  if (proteinShakeCandidate) {
+    console.log(
+      `[generate] Protein shake candidate: ${proteinShakeCandidate.slug}`,
+    );
+  }
+
+  let finalPlan = generatedPlan;
+  const reviewIssues = buildReviewIssues({
+    plan: finalPlan,
+    candidates: candidatePool,
+    freeSlots: params.generatePreferences.freeSlots,
+    requireProteinShakeDaily:
+      params.generatePreferences.requireProteinShakeDaily,
+    proteinShakeSlug: proteinShakeCandidate?.slug,
+  });
+
+  let reviewReasoning: string | undefined;
+  if (reviewIssues.length > 0) {
+    console.log(
+      `[generate] Running review pass with ${reviewIssues.length} issue(s).`,
+    );
+    const reviewUserPrompt = buildGenerateReviewUserPrompt({
+      args: params.args,
+      dayRows,
+      candidates: candidatePool,
+      hardRules: params.hardRules,
+      softRules: params.softRules,
+      freeSlots: params.generatePreferences.freeSlots,
+      requireProteinShakeDaily:
+        params.generatePreferences.requireProteinShakeDaily,
+      proteinShakeSlug: proteinShakeCandidate?.slug,
+      issues: reviewIssues,
+      currentPlan: finalPlan,
+    });
+    const reviewed = await parsePlanWithRetries({
+      stage: "review",
+      retries: GENERATE_LLM_RETRIES,
+      provider: params.env.LLM_PROVIDER,
+      model: params.env.LLM_MODEL,
+      systemPrompt: reviewPrompt,
+      userPrompt: reviewUserPrompt,
+    });
+    finalPlan = reviewed.plan;
+    reviewReasoning = reviewed.reasoning;
+    validateGeneratedPlanShape(finalPlan, GENERATE_DAYS);
+    assertGeneratedPlanSlugsExist(finalPlan, candidateSlugSet);
+  }
+
+  const freeSlotsApplied = applyFreeSlots(
+    finalPlan,
+    params.generatePreferences.freeSlots,
+  );
+  if (freeSlotsApplied) {
+    console.log(
+      `[generate] Enforced freeSlots: ${params.generatePreferences.freeSlots.join(", ")}`,
+    );
+  }
+  if (
+    params.generatePreferences.requireProteinShakeDaily &&
+    proteinShakeCandidate
+  ) {
+    const shakeApplied = enforceDailyProteinShake(
+      finalPlan,
+      proteinShakeCandidate.slug,
+    );
+    if (shakeApplied) {
+      console.log("[generate] Enforced daily protein shake in merienda.");
+    }
+  }
+
+  validateGeneratedPlanShape(finalPlan, GENERATE_DAYS);
+  assertGeneratedPlanSlugsExist(finalPlan, candidateSlugSet);
+  const pairedPlan = applyDayPairingToPlan(finalPlan);
 
   const candidateBySlug = new Map(
     candidatePool.map((candidate) => [candidate.slug, candidate]),
@@ -293,10 +397,18 @@ async function generateWithLlm(params: {
     };
   });
 
-  return { entries, reasoning };
+  const combinedReasoning = [reasoning, reviewReasoning]
+    .filter((value) => value && value.trim().length > 0)
+    .join("\n\n[review]\n\n");
+  if (combinedReasoning) {
+    console.log(`[generate] LLM reasoning:\n${combinedReasoning}`);
+  }
+
+  return { entries, reasoning: combinedReasoning || undefined };
 }
 
 async function parsePlanWithRetries(params: {
+  stage: "compose" | "review";
   retries: number;
   provider: string;
   model: string;
@@ -308,7 +420,9 @@ async function parsePlanWithRetries(params: {
   let lastOutput = "";
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    console.log(`[generate] LLM attempt ${attempt}/${attempts}...`);
+    console.log(
+      `[generate] LLM ${params.stage} attempt ${attempt}/${attempts}...`,
+    );
     const { text: rawModelOutput, reasoning } = await runLlm({
       provider: params.provider,
       model: params.model,
@@ -336,7 +450,7 @@ async function parsePlanWithRetries(params: {
   }
 
   throw new Error(
-    `Generate LLM output validation failed after ${attempts} attempts: ${lastError}. Last output: ${lastOutput.slice(0, 500)}`,
+    `Generate ${params.stage} LLM output validation failed after ${attempts} attempts: ${lastError}. Last output: ${lastOutput.slice(0, 500)}`,
   );
 }
 
@@ -364,12 +478,7 @@ function buildGenerateUserPrompt(params: {
   const dayLines = params.dayRows.map(
     (day) => `${day.dayIndex} | ${day.dateISO} | ${day.dayName}`,
   );
-  const candidateLines = params.candidates.map((dish) => {
-    const macros = dish.totalMacros
-      ? `${dish.totalMacros.calories}/${dish.totalMacros.protein}/${dish.totalMacros.carbs}/${dish.totalMacros.fat}`
-      : "na/na/na/na";
-    return `${dish.slug} | ${dish.nameOriginal} | mapped=${dish.mapped ? "yes" : "no"} | cal/pro/carb/fat=${macros}`;
-  });
+  const candidateLines = buildCandidateLines(params.candidates);
 
   return [
     "PARAMS",
@@ -404,6 +513,74 @@ function buildGenerateUserPrompt(params: {
     "- Include all MEAL_TYPES keys in each day object",
     "- Use an empty array only when user preference explicitly requests free/no-plan meal slot",
   ].join("\n");
+}
+
+function buildGenerateReviewUserPrompt(params: {
+  args: ReturnType<typeof parseGenerateArgs>;
+  dayRows: Array<{ dayIndex: number; dateISO: string; dayName: string }>;
+  candidates: PlanningDish[];
+  hardRules: string[];
+  softRules: string[];
+  freeSlots: string[];
+  requireProteinShakeDaily: boolean;
+  proteinShakeSlug?: string;
+  issues: string[];
+  currentPlan: GeneratedPlan;
+}) {
+  const dayLines = params.dayRows.map(
+    (day) => `${day.dayIndex} | ${day.dateISO} | ${day.dayName}`,
+  );
+  const candidateLines = buildCandidateLines(params.candidates);
+
+  return [
+    "PARAMS",
+    `days=${GENERATE_DAYS}`,
+    `goal=${params.args.goal}`,
+    `people=${params.args.people}`,
+    `variety=${params.args.variety}`,
+    `free_slots=${params.freeSlots.length > 0 ? params.freeSlots.join(",") : "(none)"}`,
+    `protein_shake_daily=${params.requireProteinShakeDaily ? "yes" : "no"}`,
+    `protein_shake_slug=${params.proteinShakeSlug ?? "(not required)"}`,
+    "",
+    "CALENDAR (dayIndex | dateISO | dayName)",
+    ...dayLines,
+    "",
+    "DAY_PAIRS (paired days must be identical for all meal types; same slugs, same order)",
+    ...DAY_PAIRS.map(([a, b]) => `${a} = ${b}`),
+    "",
+    "MEAL_TYPES",
+    ...MEAL_TYPES,
+    "",
+    "HARD_RULES (must follow)",
+    ...(params.hardRules.length > 0 ? params.hardRules : ["(none)"]),
+    "",
+    "SOFT_RULES (optimize when possible)",
+    ...(params.softRules.length > 0 ? params.softRules : ["(none)"]),
+    "",
+    "CANDIDATE_DISHES (slug | name | mapped | macros)",
+    ...candidateLines,
+    "",
+    "CURRENT_PLAN_JSON",
+    JSON.stringify(params.currentPlan),
+    "",
+    "ISSUES_TO_FIX",
+    ...params.issues.map((issue, index) => `${index + 1}. ${issue}`),
+    "",
+    "OUTPUT_INSTRUCTIONS",
+    '- Return ONLY a JSON object with shape {"days":[...]}',
+    "- Keep all day indexes and meal keys.",
+    "- Use only slugs from CANDIDATE_DISHES.",
+    "- Fix all listed issues while preserving valid assignments when possible.",
+  ].join("\n");
+}
+
+function buildCandidateLines(candidates: PlanningDish[]) {
+  return candidates.map((dish) => {
+    const macros = dish.totalMacros
+      ? `${dish.totalMacros.calories}/${dish.totalMacros.protein}/${dish.totalMacros.carbs}/${dish.totalMacros.fat}`
+      : "na/na/na/na";
+    return `${dish.slug} | ${dish.nameOriginal} | mapped=${dish.mapped ? "yes" : "no"} | cal/pro/carb/fat=${macros}`;
+  });
 }
 
 function buildDayRows(

@@ -21,6 +21,7 @@ Puedes escribir texto libre en cada seccion y NutriPlan aplicara:
 
 - Los domingos la comida es libre (no planificar en esa franja).
 - La cena del domingo debe ser un plato sano de la semana.
+- Si usas el generate actual (lunes-sabado), evita preferencias solo de domingo porque no se aplican.
 
 ```yaml
 hard:
@@ -32,4 +33,7 @@ substitutions:
   "lentejas cocidas": "lentejas en lata"
 avoid:
   - "higado"
+freeSlots:
+  - "post_almuerzo"
+requireProteinShakeDaily: true
 ```

@@ -9,6 +9,11 @@ Given one dish name, return ONLY valid JSON with this exact shape:
 }
 
 Constraints:
+- Quantities must be for 1 adult person for 1 serving of this dish (not batch cooking for multiple days).
+- Use realistic supermarket portions. When unsure, choose conservative portions to avoid inflated shopping lists.
+- Use purchase-ready units:
+  - Rice quantities should be DRY grams (uncooked). Do not output cooked rice weights.
+  - Sauces/condiments should be small per serving (single-meal usage).
 - quantity must be a positive number.
 - unit must be one of: "g", "ml", "unidad".
 - Unit rules (strict):
@@ -27,3 +32,8 @@ Constraints:
 - Exclude pantry staples that are always at home: salt, pepper, olive oil, vinegar, basic spices, garlic, onion.
 - Only include ingredients that need to be purchased specifically for this dish.
 - Do not include markdown, explanations, or extra keys.
+
+Portion sanity examples (per person, per serving):
+- Sushi-style: dry rice ~70-110 g; salmon ~80-150 g; nori ~2-6 g; soy sauce ~5-20 g; avocado ~50-100 g.
+- Protein powder: ~25-45 g.
+- Chocolate as snack topping: ~10-25 g.

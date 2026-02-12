@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
+import { MEAL_TYPES, type MealType } from "./schemas";
 
 const DEFAULT_PREFERENCES_PATH = "data/preferences.md";
 const DEFAULT_MAX_CHARS = 6000;
@@ -14,6 +15,8 @@ const generatePreferencesSchema = z
     soft: z.array(z.string()).optional(),
     substitutions: z.record(z.string(), z.string()).optional(),
     avoid: z.array(z.string()).optional(),
+    freeSlots: z.array(z.string()).optional(),
+    requireProteinShakeDaily: z.boolean().optional(),
   })
   .passthrough();
 
@@ -28,6 +31,8 @@ export type GeneratePreferences = {
   soft: string[];
   substitutions: Record<string, string>;
   avoid: string[];
+  freeSlots: MealType[];
+  requireProteinShakeDaily: boolean;
 };
 
 export type LoadedPreferences = {
@@ -167,6 +172,9 @@ function parseGeneratePreferencesFromSection(
       soft: sanitizeStringArray(validated.data.soft),
       substitutions: sanitizeSubstitutions(validated.data.substitutions),
       avoid: sanitizeStringArray(validated.data.avoid),
+      freeSlots: sanitizeFreeSlots(validated.data.freeSlots, warnings),
+      requireProteinShakeDaily:
+        validated.data.requireProteinShakeDaily ?? false,
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -198,6 +206,39 @@ function sanitizeSubstitutions(
       .map(([from, to]) => [from.trim(), to.trim()] as const)
       .filter(([from, to]) => from.length > 0 && to.length > 0),
   );
+}
+
+function sanitizeFreeSlots(
+  values: string[] | undefined,
+  warnings: string[],
+): MealType[] {
+  if (!values) {
+    return [];
+  }
+
+  const validSlots = new Set<string>(MEAL_TYPES);
+  const seen = new Set<string>();
+  const slots: MealType[] = [];
+
+  for (const rawValue of values) {
+    const value = rawValue.trim();
+    if (!value) {
+      continue;
+    }
+    if (!validSlots.has(value)) {
+      warnings.push(
+        `Generate YAML freeSlots value "${value}" is invalid and was ignored.`,
+      );
+      continue;
+    }
+    if (seen.has(value)) {
+      continue;
+    }
+    seen.add(value);
+    slots.push(value as MealType);
+  }
+
+  return slots;
 }
 
 function extractMarkdownSection(markdown: string, heading: string): string {
@@ -283,6 +324,8 @@ function emptyGeneratePreferences(): GeneratePreferences {
     soft: [],
     substitutions: {},
     avoid: [],
+    freeSlots: [],
+    requireProteinShakeDaily: false,
   };
 }
 

@@ -56,7 +56,7 @@ cp data/preferences.example.md data/preferences.md
 - Resolucion de archivo (prioridad): `--preferences` > `NUTRIPLAN_PREFERENCES` > `data/preferences.md`.
 - Si el archivo no existe, el flujo sigue igual que hoy (fallback seguro a preferencias vacias).
 - Para controlar tokens, el loader aplica limite determinista: primeras 120 lineas y despues primeros 6000 caracteres (con aviso en logs si truncó).
-- `generate` usa `Global` + `Generate` como contexto LLM y sigue leyendo el bloque `yaml` para reglas estructuradas (`hard`, `soft`, `substitutions`, `avoid`).
+- `generate` usa `Global` + `Generate` como contexto LLM y sigue leyendo el bloque `yaml` para reglas estructuradas (`hard`, `soft`, `substitutions`, `avoid`, `freeSlots`, `requireProteinShakeDaily`).
 - Compatibilidad: si el archivo aun usa `## Generate (No-LLM)`, se sigue parseando igual.
 
 #### Como se usa en cada comando
@@ -69,6 +69,8 @@ cp data/preferences.example.md data/preferences.md
   - `hard`: se suma como reglas duras.
   - `soft`: se suma como reglas blandas.
   - `avoid`: se convierte a reglas duras tipo `evitar X`.
+  - `freeSlots`: slots de comida que deben quedar vacios cada dia (ej. `post_almuerzo`).
+  - `requireProteinShakeDaily`: obliga un batido de proteina diario en `merienda` (si existe un candidato compatible).
   - `substitutions`: se carga pero actualmente solo se informa en logs (no altera el planner en esta iteracion).
 - `--no-llm`: activa el planner algorítmico legacy (determinista) sin llamada a LLM.
 
@@ -90,6 +92,9 @@ substitutions:
   "lentejas cocidas": "lentejas en lata"
 avoid:
   - "higado"
+freeSlots:
+  - "post_almuerzo"
+requireProteinShakeDaily: true
 ```
 
 ## Uso
@@ -130,6 +135,7 @@ pnpm cli:bootstrap --dish "Hamburguesas de ternera"
 
 Notas:
 - Reglas de unidad (estrictas) en bootstrap: `bebidas -> ml`, `huevos -> unidad`, `lacteos -> g|ml` y el resto `-> g`. La consistencia final se hace por ingrediente via `canonicalUnit` (si un ingrediente ya existe, bootstrap debe respetar esa unidad).
+- Bootstrap asume cantidades por 1 persona y 1 racion. Si el LLM propone porciones absurdas (p. ej. sushi con demasiado arroz/nori/soja), el schema lo rechaza para evitar listas de compra infladas; reintenta con el error como feedback y corrige.
 
 | Flag | Descripcion |
 |------|-------------|
@@ -163,6 +169,10 @@ pnpm cli:generate --week-start 2026-02-16 --no-llm
 Siempre genera 6 dias (lun-sab) con pairing para meal prep: 0=3 (lun=jue), 1=4 (mar=vie), 2=5 (mie=sab).
 
 El modo LLM usa reasoning nativo del modelo (`reasoningEffort: low`) para mejorar la calidad del plan. El reasoning se persiste en el plan y se muestra con `cli:list plans`.
+
+`cli:generate` en modo LLM usa 2 pasadas:
+- composicion inicial del plan.
+- revision guiada por issues detectados (slots libres, batido diario, repeticion de kefir, etc.) antes de guardar.
 
 ### 4. Generar lista de compra
 

@@ -36,6 +36,7 @@
 - Classify rules into hard/soft and apply hard-rule filtering before dish selection.
 - Validate generated plans before persistence: enforce day-index coverage for requested days and meal-key completeness; in algorithmic fallback this implies `days * 6` entries, while LLM mode may intentionally leave specific meal arrays empty (free slots).
 - `generate` keeps deterministic parsing from fenced YAML only (`## Generate`, with backward compatibility for `## Generate (No-LLM)`), and uses free-form `Global` + `Generate` text only as bounded LLM context.
+- For quality-sensitive plans, use a two-pass LLM flow (compose + review) and then apply deterministic post-enforcement for strict prefs like `freeSlots` and `requireProteinShakeDaily`.
 
 ### Shopping
 
@@ -59,6 +60,7 @@
 - User-specific memory lives in `data/preferences.md` (gitignored), with `data/preferences.example.md` as template. Missing file must be a safe no-op.
 - Always bound preferences context before sending to LLM (line/char deterministic truncation + warning logs).
 - Keep README preference docs explicit about precedence (`--preferences` > env > default) and what each command consumes.
+- `Generate` YAML supports strict controls (`freeSlots`, `requireProteinShakeDaily`) in addition to `hard|soft|avoid|substitutions`; validate slot names against `MEAL_TYPES` and warn on invalid values.
 
 ### Shared Utilities
 

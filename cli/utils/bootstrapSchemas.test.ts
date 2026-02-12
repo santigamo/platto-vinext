@@ -144,4 +144,92 @@ describe("bootstrapDishSchema", () => {
       }),
     ).toThrowError();
   });
+
+  it("rejects unrealistic sushi portions (rice, nori, soy sauce)", () => {
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ingredients: [
+          {
+            name: "arroz para sushi",
+            quantity: 250,
+            unit: "g",
+            category: "cereales",
+          },
+        ],
+        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+      }),
+    ).toThrow(/Rice quantity looks unrealistic/i);
+
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ingredients: [
+          {
+            name: "alga nori",
+            quantity: 25,
+            unit: "g",
+            category: "otros",
+          },
+        ],
+        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+      }),
+    ).toThrow(/Nori quantity looks unrealistic/i);
+
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ingredients: [
+          {
+            name: "salsa de soja",
+            quantity: 60,
+            unit: "g",
+            category: "condimentos",
+          },
+        ],
+        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+      }),
+    ).toThrow(/Soy sauce quantity looks unrealistic/i);
+  });
+
+  it("rejects unrealistic treat portions (chocolate, gelatin, protein powder)", () => {
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ingredients: [
+          {
+            name: "chocolate negro",
+            quantity: 80,
+            unit: "g",
+            category: "otros",
+          },
+        ],
+        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+      }),
+    ).toThrow(/Chocolate quantity looks unrealistic/i);
+
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ingredients: [
+          {
+            name: "gelatina neutra en polvo",
+            quantity: 40,
+            unit: "g",
+            category: "otros",
+          },
+        ],
+        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+      }),
+    ).toThrow(/Gelatin quantity looks unrealistic/i);
+
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ingredients: [
+          {
+            name: "proteina en polvo",
+            quantity: 90,
+            unit: "g",
+            category: "otros",
+          },
+        ],
+        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+      }),
+    ).toThrow(/Protein powder quantity looks unrealistic/i);
+  });
 });
