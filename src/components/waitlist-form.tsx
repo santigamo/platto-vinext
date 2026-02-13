@@ -9,22 +9,26 @@ import { Input } from "./ui/input";
 export function WaitlistForm() {
   const join = useMutation(api.waitlist.join);
   const [status, setStatus] = useState<
-    "idle" | "submitting" | "joined" | "already"
+    "idle" | "submitting" | "joined" | "already" | "error"
   >("idle");
 
   if (status === "joined") {
     return (
-      <p className="text-sm text-muted-foreground">
-        You're in. I'll keep you posted.
-      </p>
+      <div role="status">
+        <p className="text-sm text-muted-foreground">
+          You're in. I'll keep you posted.
+        </p>
+      </div>
     );
   }
 
   if (status === "already") {
     return (
-      <p className="text-sm text-muted-foreground">
-        You're already on the list.
-      </p>
+      <div role="status">
+        <p className="text-sm text-muted-foreground">
+          You're already on the list.
+        </p>
+      </div>
     );
   }
 
@@ -36,8 +40,12 @@ export function WaitlistForm() {
         const form = e.currentTarget;
         const email = new FormData(form).get("email") as string;
         setStatus("submitting");
-        const result = await join({ email });
-        setStatus(result.alreadyJoined ? "already" : "joined");
+        try {
+          const result = await join({ email });
+          setStatus(result.alreadyJoined ? "already" : "joined");
+        } catch {
+          setStatus("error");
+        }
       }}
     >
       <Input
@@ -45,11 +53,19 @@ export function WaitlistForm() {
         name="email"
         placeholder="you@example.com"
         required
+        aria-label="Email address"
         className="sm:w-64"
       />
-      <Button type="submit" disabled={status === "submitting"}>
-        {status === "submitting" ? "Joining..." : "Notify me"}
+      <Button type="submit" disabled={status === "submitting"} className="h-10">
+        {status === "submitting" ? "Joining\u2026" : "Join"}
       </Button>
+      {status === "error" && (
+        <div role="status">
+          <p className="text-sm text-destructive">
+            Something went wrong. Please try again.
+          </p>
+        </div>
+      )}
     </form>
   );
 }

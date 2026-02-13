@@ -17,6 +17,18 @@ export const metadata: Metadata = {
   title: "Platto — Turn old diet plans into fresh weekly meals",
   description:
     "Platto reads your nutritionist's diet plans and builds weekly meals with a grocery list. No new apps. No starting from scratch.",
+  openGraph: {
+    title: "Platto — Turn old diet plans into fresh weekly meals",
+    description:
+      "Platto reads your nutritionist's diet plans and builds weekly meals with a grocery list.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Platto — Turn old diet plans into fresh weekly meals",
+    description:
+      "Platto reads your nutritionist's diet plans and builds weekly meals with a grocery list.",
+  },
 };
 
 export default function RootLayout({

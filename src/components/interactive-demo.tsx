@@ -79,13 +79,14 @@ function UploadStep({ onSelectSample }: { onSelectSample: () => void }) {
       <div
         onDragEnter={() => setDragging(true)}
         onDragLeave={() => setDragging(false)}
-        className={`flex flex-col items-center justify-center w-full max-w-md border-2 border-dashed p-12 transition-all cursor-pointer ${
+        className={`flex flex-col items-center justify-center w-full max-w-md border-2 border-dashed p-8 sm:p-12 transition-all cursor-pointer ${
           dragging
             ? "border-primary bg-primary/10"
             : "border-border hover:border-muted-foreground bg-muted/50"
         }`}
       >
         <svg
+          aria-hidden="true"
           width="48"
           height="48"
           viewBox="0 0 24 24"
@@ -108,7 +109,7 @@ function UploadStep({ onSelectSample }: { onSelectSample: () => void }) {
         <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wider">
           Or try with a sample
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {["Week 12 — Mar 2025", "Week 24 — Jun 2025"].map((label) => (
             <button
               key={label}
@@ -117,6 +118,7 @@ function UploadStep({ onSelectSample }: { onSelectSample: () => void }) {
               className="flex items-center gap-3 border border-border px-4 py-3 text-left hover:border-primary hover:bg-primary/10 transition-all"
             >
               <svg
+                aria-hidden="true"
                 width="20"
                 height="20"
                 viewBox="0 0 24 24"
@@ -223,7 +225,13 @@ function ShoppingStep() {
   return (
     <div className="py-4">
       <div className="flex items-center gap-3 mb-6">
-        <div className="flex-1 h-1.5 bg-muted overflow-hidden">
+        <div
+          className="flex-1 h-1.5 bg-muted overflow-hidden"
+          role="progressbar"
+          aria-valuenow={done}
+          aria-valuemin={0}
+          aria-valuemax={total}
+        >
           <div
             className="h-full bg-primary transition-all duration-300"
             style={{ width: `${(done / total) * 100}%` }}
@@ -246,6 +254,7 @@ function ShoppingStep() {
                 className="flex items-center gap-2 mb-2 group"
               >
                 <svg
+                  aria-hidden="true"
                   width="12"
                   height="12"
                   viewBox="0 0 24 24"
@@ -286,6 +295,7 @@ function ShoppingStep() {
                       >
                         {checked.has(item) && (
                           <svg
+                            aria-hidden="true"
                             width="10"
                             height="10"
                             viewBox="0 0 24 24"
@@ -318,7 +328,7 @@ function ShoppingStep() {
       </div>
 
       <p className="text-xs text-muted-foreground mt-4">
-        ... and {hiddenCount} more items
+        … and {hiddenCount} more items
       </p>
     </div>
   );
@@ -334,6 +344,10 @@ export function InteractiveDemo() {
 
   useEffect(() => {
     if (stoppedRef.current) return;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (prefersReducedMotion) return;
     const id = setInterval(() => {
       if (stoppedRef.current) return;
       setActiveStep((prev) => {
@@ -350,7 +364,7 @@ export function InteractiveDemo() {
   };
 
   return (
-    <div className="w-full border border-border p-6">
+    <div className="w-full border border-border p-4 sm:p-6">
       {/* App header */}
       <div className="flex items-center justify-between mb-8 pb-4 border-b border-border">
         <span className="text-sm font-medium text-foreground tracking-tight">
@@ -379,13 +393,14 @@ export function InteractiveDemo() {
             </button>
             {i < steps.length - 1 && (
               <svg
+                aria-hidden="true"
                 width="16"
                 height="16"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth="1.5"
-                className="text-muted-foreground/40 shrink-0"
+                className="text-muted-foreground/40 shrink-0 hidden sm:block"
               >
                 <polyline points="9 18 15 12 9 6" />
               </svg>
