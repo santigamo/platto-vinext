@@ -3,18 +3,9 @@ import { DemoVideo } from "@/components/demo-video";
 import { WaitlistForm } from "@/components/waitlist-form";
 
 const steps = [
-  {
-    cmd: "$ platto ingest",
-    output: "Extracting text...\nParsing meals...\n12 dishes found.",
-  },
-  {
-    cmd: "$ platto generate",
-    output: "Mon–Sat planned.\n36 meals, 0 conflicts.",
-  },
-  {
-    cmd: "$ platto shopping",
-    output: "Chicken 1.2kg\nRice 500g\nBroccoli 3u\n...",
-  },
+  { icon: "\u{1F4F8}", label: "Upload your diet" },
+  { icon: "\u{1F5D3}\uFE0F", label: "Get your weekly plan" },
+  { icon: "\u{1F6D2}", label: "Grocery list ready" },
 ];
 
 export default function Home() {
@@ -40,24 +31,19 @@ export default function Home() {
 
       {/* Visual Flow */}
       <section className="pb-16">
-        <div className="flex flex-col sm:flex-row items-stretch gap-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
           {steps.map((step, i) => (
-            <div key={step.cmd} className="contents">
-              <div className="border border-border p-4 flex-1 min-w-0">
-                <p className="text-xs font-medium mb-2">{step.cmd}</p>
-                <pre className="text-xs text-muted-foreground whitespace-pre leading-relaxed">
-                  {step.output}
-                </pre>
+            <div key={step.label} className="contents">
+              <div className="flex flex-col items-center gap-2 text-center">
+                <span className="text-2xl sm:text-3xl">{step.icon}</span>
+                <span className="text-xs sm:text-sm text-muted-foreground">
+                  {step.label}
+                </span>
               </div>
               {i < steps.length - 1 && (
-                <>
-                  <span className="hidden sm:flex items-center text-muted-foreground text-sm">
-                    →
-                  </span>
-                  <span className="flex sm:hidden justify-center text-muted-foreground text-sm py-1">
-                    ↓
-                  </span>
-                </>
+                <span className="text-muted-foreground text-sm shrink-0">
+                  →
+                </span>
               )}
             </div>
           ))}
