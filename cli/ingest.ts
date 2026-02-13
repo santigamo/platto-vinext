@@ -23,6 +23,9 @@ import {
 } from "./utils/preferences";
 import { loadVersionedPrompt } from "./utils/prompts";
 import { type ParsedDiet, parsedDietSchema } from "./utils/schemas";
+import { mapWithConcurrency, parseConcurrency } from "./utils/concurrency";
+
+const DEFAULT_CONVEX_CONCURRENCY = 5;
 
 type ParseDietResult = {
   parsedDiet: ParsedDiet;
@@ -32,6 +35,11 @@ type ParseDietResult = {
 async function main() {
   const args = parseIngestArgs(process.argv.slice(2).filter((a) => a !== "--"));
   const env = loadEnv();
+  const convexConcurrency = parseConcurrency(
+    env.NUTRIPLAN_INGEST_CONCURRENCY,
+    DEFAULT_CONVEX_CONCURRENCY,
+    "NUTRIPLAN_INGEST_CONCURRENCY",
+  );
   const imagePath = path.resolve(args.imagePath);
 
   await assertFileExists(imagePath);
@@ -96,9 +104,15 @@ async function main() {
   );
   const uniqueRules = extractUniqueRules(parseResult.parsedDiet.rules);
 
+  const previewStartedAt = Date.now();
   const preview = convex
-    ? await buildPreview(convex, uniqueDishes, uniqueRules)
+    ? await buildPreview(convex, uniqueDishes, uniqueRules, convexConcurrency)
     : null;
+  if (convex) {
+    console.log(
+      `[ingest] Preview checks done in ${Date.now() - previewStartedAt}ms (concurrency=${convexConcurrency}).`,
+    );
+  }
   printPreview({
     importKey,
     dryRun: args.dryRun,
@@ -128,6 +142,7 @@ async function main() {
   }
 
   console.log("[ingest] Persisting to DB...");
+  const persistStartedAt = Date.now();
   await persistIngestion({
     convex,
     imagePath,
@@ -142,7 +157,11 @@ async function main() {
     rawOcrText: ocrText,
     rawModelOutput: parseResult.rawModelOutput,
     tz: env.NUTRIPLAN_TZ,
+    convexConcurrency,
   });
+  console.log(
+    `[ingest] Persisting done in ${Date.now() - persistStartedAt}ms (concurrency=${convexConcurrency}).`,
+  );
 
   const dishCount = extractUniqueDishNames(parseResult.parsedDiet).length;
   const ruleCount = extractUniqueRules(parseResult.parsedDiet.rules).length;
@@ -236,29 +255,28 @@ async function buildPreview(
   convex: ConvexHttpClient,
   uniqueDishes: Array<{ nameOriginal: string; slug: string }>,
   uniqueRules: Array<{ text: string; normalized: string }>,
+  convexConcurrency: number,
 ): Promise<{
   existingDishCount: number;
   existingRuleCount: number;
 }> {
-  let existingDishCount = 0;
-  for (const dish of uniqueDishes) {
-    const existing = await convex.query(convexFunctions.dishes.getBySlug, {
-      slug: dish.slug,
-    });
-    if (existing) {
-      existingDishCount += 1;
-    }
-  }
+  const [existingDishes, existingRules] = await Promise.all([
+    mapWithConcurrency(uniqueDishes, convexConcurrency, async (dish) => {
+      const existing = await convex.query(convexFunctions.dishes.getBySlug, {
+        slug: dish.slug,
+      });
+      return Boolean(existing);
+    }),
+    mapWithConcurrency(uniqueRules, convexConcurrency, async (rule) => {
+      const existing = await convex.query(convexFunctions.rules.getByNormalized, {
+        normalized: rule.normalized,
+      });
+      return Boolean(existing);
+    }),
+  ]);
 
-  let existingRuleCount = 0;
-  for (const rule of uniqueRules) {
-    const existing = await convex.query(convexFunctions.rules.getByNormalized, {
-      normalized: rule.normalized,
-    });
-    if (existing) {
-      existingRuleCount += 1;
-    }
-  }
+  const existingDishCount = existingDishes.filter(Boolean).length;
+  const existingRuleCount = existingRules.filter(Boolean).length;
 
   return { existingDishCount, existingRuleCount };
 }
@@ -304,6 +322,7 @@ async function persistIngestion(params: {
   rawOcrText: string;
   rawModelOutput: string;
   tz: string;
+  convexConcurrency: number;
 }) {
   const importArgs = {
     importKey: params.importKey,
@@ -321,24 +340,36 @@ async function persistIngestion(params: {
   });
 
   try {
-    for (const rule of params.uniqueRules) {
-      await params.convex.mutation(convexFunctions.rules.upsert, {
-        text: rule.text,
-        normalized: rule.normalized,
-        active: true,
-      });
-    }
+    await mapWithConcurrency(
+      params.uniqueRules,
+      params.convexConcurrency,
+      async (rule) => {
+        await params.convex.mutation(convexFunctions.rules.upsert, {
+          text: rule.text,
+          normalized: rule.normalized,
+          active: true,
+        });
+      },
+    );
+
+    const upsertedDishes = await mapWithConcurrency(
+      params.uniqueDishes,
+      params.convexConcurrency,
+      async (dish) => {
+        const upsertedDish = await params.convex.mutation(
+          convexFunctions.dishes.upsert,
+          {
+            nameOriginal: dish.nameOriginal,
+            slug: dish.slug,
+          },
+        );
+        return { slug: dish.slug, dishId: upsertedDish.dishId };
+      },
+    );
 
     const dishIdBySlug = new Map<string, string>();
-    for (const dish of params.uniqueDishes) {
-      const upsertedDish = await params.convex.mutation(
-        convexFunctions.dishes.upsert,
-        {
-          nameOriginal: dish.nameOriginal,
-          slug: dish.slug,
-        },
-      );
-      dishIdBySlug.set(dish.slug, upsertedDish.dishId);
+    for (const upsertedDish of upsertedDishes) {
+      dishIdBySlug.set(upsertedDish.slug, upsertedDish.dishId);
     }
 
     const startDateISO = currentDateInTz(params.tz);

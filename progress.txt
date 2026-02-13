@@ -17,6 +17,8 @@ Started: 2026-02-09
 - Generation parameters (e.g. `people`) are persisted in `dietPlans` so downstream commands can default from plan context.
 - Keep provider adapters under `cli/providers/{ocr,llm}` and keep `cli/utils/ocr.ts` + `cli/utils/llm.ts` as thin routing layers.
 - In ingest, map `--prompt-version` to `prompts/parse-diet-image.<version>.txt` and persist the prompt hash in `imports.promptHash`.
+- In CLI ingest, use bounded parallelism (`mapWithConcurrency`, concurrency 5) for per-item Convex preview/upsert calls instead of sequential loops.
+- Make ingest concurrency tunable via `NUTRIPLAN_INGEST_CONCURRENCY` (default 5) so benchmarking/tuning can switch `1/3/5` without code edits.
 - Reuse `shared/normalize.ts` from both `cli/` and `convex/`; avoid CLI imports from `convex/lib/*`.
 - For Mistral Basic OCR, parse only `pages[].markdown` as extracted text (no legacy `text` fallback path).
 - Preferences memory must be optional: missing `data/preferences.md` is a safe no-op for ingest/bootstrap/generate.
@@ -556,4 +558,52 @@ Started: 2026-02-09
 - **Learnings for future iterations:**
   - When the candidate dish pool is small, enforce “slot suitability” in review to stop LLM from placing soups/stews/sushi into desayuno/almuerzo/merienda.
   - Bootstrap should assume per-person servings; add lightweight schema guardrails for high-variance ingredients to keep shopping totals realistic.
+---
+
+## [2026-02-13 12:32 CET] - [Ingest CLI bounded parallelism]
+- Replaced sequential Convex per-item calls in ingest preview/persist with bounded parallelism (concurrency 5) using a new shared helper.
+- Added dedicated unit tests for concurrency behavior (order preservation, cap enforcement, fail-fast, empty input, invalid config).
+- Updated docs/learnings to document the new ingest parallelism pattern.
+- Files changed:
+  - cli/ingest.ts
+  - cli/utils/concurrency.ts
+  - cli/utils/concurrency.test.ts
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - For high-latency per-item Convex calls in CLI flows, prefer bounded concurrency helper over sequential loops to reduce latency while keeping API pressure controlled.
+  - Keep ingest error semantics unchanged while parallelizing (`fail-fast` + `imports` status transitions remain source of truth).
+---
+
+## [2026-02-13 13:00 CET] - [Ingest concurrency tuning + benchmarkability]
+- Added `NUTRIPLAN_INGEST_CONCURRENCY` env override (default `5`) for ingest Convex per-item calls.
+- Added ingest stage timing logs for preview and persist to support quick performance checks and tuning.
+- Extended concurrency utility tests with env-value parsing coverage.
+- Files changed:
+  - cli/ingest.ts
+  - cli/utils/concurrency.ts
+  - cli/utils/concurrency.test.ts
+  - cli/utils/env.ts
+  - .env.example
+  - README.md
+  - AGENTS.md
+  - .claude/CLAUDE.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - Keep concurrency tunables in env (not flags) when the goal is operational tuning with minimal CLI/API surface changes.
+  - Stage-level timing logs (`preview`, `persist`) are enough to compare concurrency settings despite OCR/LLM variance.
+---
+
+## [2026-02-13 13:08 CET] - [Ingest concurrency benchmark + stability check]
+- Benchmarked ingest with real runs using `NUTRIPLAN_INGEST_CONCURRENCY=1/3/5` and verified stage timings from CLI logs.
+- Observed major preview speedup from `1 -> 5` (`~2.6-2.7s` down to `~0.75-0.79s` on sampled runs), while persist stayed similar/slightly better in this dataset (`~4.17s` at `1`, `~4.13s` at `3`, `~4.07s` at `5` on `dieta-01`).
+- Ran write-mode stability checks on all sample images (`dieta-01/02/03`) with concurrency `5`; no timeout/rate-limit/validation failures observed.
+- Kept default ingest concurrency at `5`, with documented operational fallback to `3` if API pressure appears in future runs.
+- Files changed:
+  - progress.txt
+- **Learnings for future iterations:**
+  - Benchmark ingest using built-in stage logs (`Preview checks done`, `Persisting done`) and compare settings with identical input images.
+  - Tune down to `3` only when real timeout/rate-limit signals appear; otherwise keep `5` for better preview latency.
 ---

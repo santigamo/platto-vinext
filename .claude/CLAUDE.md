@@ -25,6 +25,8 @@
 - Treat OCR/LLM outputs as untrusted: validate strict JSON with Zod and retry before any DB mutation.
 - `--prompt-version` must map to `prompts/parse-diet-image.<version>.txt`; persist prompt hash in `imports.promptHash` for reproducibility.
 - For Mistral OCR payload parsing, use only `pages[].markdown` as canonical output; do not add `text` fallbacks.
+- For per-item Convex preview/upsert calls in ingest, use bounded parallelism via `cli/utils/concurrency.ts` (`mapWithConcurrency`, default 5) instead of sequential loops.
+- Tune ingest Convex per-item concurrency with env var `NUTRIPLAN_INGEST_CONCURRENCY` (keep default 5; lower to 3 if rate-limit/timeouts appear).
 
 ### Bootstrap
 

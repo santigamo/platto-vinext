@@ -121,6 +121,9 @@ Formatos de imagen probados para OCR: `.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`.
 | `--max-retries 2` | Reintentos si el LLM devuelve JSON invalido |
 | `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |
 
+Internamente, el preview y los upserts por item en Convex se ejecutan con paralelismo acotado (concurrencia 5) para reducir latencia sin saturar la API.
+Si necesitas tunearlo por rate-limit/timeouts, usa `NUTRIPLAN_INGEST_CONCURRENCY` en `.env.local` (ej. `3`).
+
 Para crear una nueva version de prompt, añade `prompts/parse-diet-image.v2.txt` (o la version que corresponda) y ejecútala con `--prompt-version v2`.
 
 ### 2. Enriquecer platos con ingredientes
