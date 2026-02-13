@@ -1,11 +1,17 @@
+import {
+  Calendar03Icon,
+  ImageUploadIcon,
+  ShoppingBasketCheckIn01Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { DemoVideo } from "@/components/demo-video";
 import { WaitlistForm } from "@/components/waitlist-form";
 
 const steps = [
-  { icon: "\u{1F4F8}", label: "Upload your diet" },
-  { icon: "\u{1F5D3}\uFE0F", label: "Get your weekly plan" },
-  { icon: "\u{1F6D2}", label: "Grocery list ready" },
+  { icon: ImageUploadIcon, label: "Upload your diet" },
+  { icon: Calendar03Icon, label: "Get your weekly plan" },
+  { icon: ShoppingBasketCheckIn01Icon, label: "Grocery list ready" },
 ];
 
 export default function Home() {
@@ -35,7 +41,11 @@ export default function Home() {
           {steps.map((step, i) => (
             <div key={step.label} className="contents">
               <div className="flex flex-col items-center gap-2 text-center">
-                <span className="text-2xl sm:text-3xl">{step.icon}</span>
+                <HugeiconsIcon
+                  icon={step.icon}
+                  size={28}
+                  className="text-muted-foreground"
+                />
                 <span className="text-xs sm:text-sm text-muted-foreground">
                   {step.label}
                 </span>
