@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 const steps = [
-  { id: 1, label: "Upload", title: "Upload your diet" },
+  { id: 1, label: "Upload", title: "Upload your old diet" },
   { id: 2, label: "Plan", title: "Your weekly plan" },
   { id: 3, label: "Shop", title: "Grocery list" },
 ];
@@ -71,7 +71,7 @@ const visibleCategories = [...new Set(visibleGrocery.map((i) => i.category))];
 
 type DayKey = keyof typeof mealPlan;
 
-function UploadStep() {
+function UploadStep({ onSelectSample }: { onSelectSample: () => void }) {
   const [dragging, setDragging] = useState(false);
 
   return (
@@ -99,7 +99,7 @@ function UploadStep() {
           <line x1="12" y1="3" x2="12" y2="15" />
         </svg>
         <p className="text-sm font-medium text-foreground">
-          Drop your diet photo here
+          Drop your old diet photo here
         </p>
         <p className="text-xs text-muted-foreground mt-1">PDF, JPG, PNG</p>
       </div>
@@ -113,6 +113,7 @@ function UploadStep() {
             <button
               key={label}
               type="button"
+              onClick={onSelectSample}
               className="flex items-center gap-3 border border-border px-4 py-3 text-left hover:border-primary hover:bg-primary/10 transition-all"
             >
               <svg
@@ -200,12 +201,20 @@ function PlanStep() {
 
 function ShoppingStep() {
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
 
   const toggle = (item: string) => {
     const next = new Set(checked);
     if (next.has(item)) next.delete(item);
     else next.add(item);
     setChecked(next);
+  };
+
+  const toggleCategory = (cat: string) => {
+    const next = new Set(collapsed);
+    if (next.has(cat)) next.delete(cat);
+    else next.add(cat);
+    setCollapsed(next);
   };
 
   const total = groceryList.length;
@@ -226,15 +235,37 @@ function ShoppingStep() {
       </div>
 
       <div className="space-y-5">
-        {visibleCategories.map((cat) => (
-          <div key={cat}>
-            <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">
-              {cat}
-            </p>
-            <div className="space-y-1">
-              {visibleGrocery
-                .filter((i) => i.category === cat)
-                .map(({ item, qty }) => (
+        {visibleCategories.map((cat) => {
+          const items = visibleGrocery.filter((i) => i.category === cat);
+          const isCollapsed = collapsed.has(cat);
+          return (
+            <div key={cat}>
+              <button
+                type="button"
+                onClick={() => toggleCategory(cat)}
+                className="flex items-center gap-2 mb-2 group"
+              >
+                <svg
+                  width="12"
+                  height="12"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className={`text-muted-foreground transition-transform ${isCollapsed ? "" : "rotate-90"}`}
+                >
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+                <span className="text-xs text-muted-foreground uppercase tracking-wider">
+                  {cat}
+                </span>
+                <span className="text-xs text-muted-foreground/60">
+                  {items.length}
+                </span>
+              </button>
+              {!isCollapsed && (
+                <div className="space-y-1">
+                  {items.map(({ item, qty }) => (
                   <button
                     key={item}
                     type="button"
@@ -278,10 +309,12 @@ function ShoppingStep() {
                     </div>
                     <span className="text-xs text-muted-foreground">{qty}</span>
                   </button>
-                ))}
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <p className="text-xs text-muted-foreground mt-4">
@@ -368,7 +401,9 @@ export function InteractiveDemo() {
       <div className="h-px bg-border mb-4" />
 
       {/* Step content */}
-      {activeStep === 1 && <UploadStep />}
+      {activeStep === 1 && (
+        <UploadStep onSelectSample={() => handleStepClick(2)} />
+      )}
       {activeStep === 2 && <PlanStep />}
       {activeStep === 3 && <ShoppingStep />}
     </div>
