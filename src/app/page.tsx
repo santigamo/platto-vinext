@@ -1,18 +1,19 @@
 import Link from "next/link";
+import { DemoVideo } from "@/components/demo-video";
 import { WaitlistForm } from "@/components/waitlist-form";
 
 const steps = [
   {
-    cmd: "$ platto ingest diet.jpg",
-    output: "Extracting text...\nParsing meals...\nDone.",
+    cmd: "$ platto ingest",
+    output: "Extracting text...\nParsing meals...\n12 dishes found.",
   },
   {
     cmd: "$ platto generate",
-    output: "Mon: Breakfast, Lunch, Dinner\nTue: Breakfast, Lunch, Dinner\n...",
+    output: "Mon–Sat planned.\n36 meals, 0 conflicts.",
   },
   {
     cmd: "$ platto shopping",
-    output: "Chicken 1.2kg\nRice 500g\nBroccoli 3 units\n...",
+    output: "Chicken 1.2kg\nRice 500g\nBroccoli 3u\n...",
   },
 ];
 
@@ -33,12 +34,12 @@ export default function Home() {
           href="#waitlist"
           className="inline-flex h-10 items-center px-6 bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
         >
-          Get early access
+          Join the waitlist
         </Link>
       </section>
 
       {/* Visual Flow */}
-      <section className="pb-24">
+      <section className="pb-16">
         <div className="flex flex-col sm:flex-row items-stretch gap-3">
           {steps.map((step, i) => (
             <div key={step.cmd} className="contents">
@@ -63,6 +64,11 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Demo video — drop demo.mp4 in public/ to enable */}
+      <section className="pb-24">
+        <DemoVideo />
+      </section>
+
       {/* Who this is for */}
       <section className="pb-24">
         <p className="text-base leading-relaxed text-muted-foreground">
@@ -72,13 +78,16 @@ export default function Home() {
           and builds your weekly plan with a grocery list. No new apps to fill
           out. No starting from scratch.
         </p>
+        <p className="text-sm text-muted-foreground mt-4">
+          Built by someone who actually followed a diet for a year.
+        </p>
       </section>
 
       {/* Waitlist */}
       <section id="waitlist" className="pb-24">
         <p className="text-base leading-relaxed mb-6">
-          Platto is under development. Drop your email and I'll let you know
-          when it's ready.
+          Be the first to try Platto. Drop your email and I'll let you know when
+          it's ready.
         </p>
         <WaitlistForm />
       </section>
