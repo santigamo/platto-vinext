@@ -1,6 +1,6 @@
+import path from "node:path";
 import { stdin as input, stdout as output } from "node:process";
 import { createInterface } from "node:readline/promises";
-import path from "node:path";
 
 export type IngestCliArgs = {
   imagePath: string;
@@ -558,6 +558,30 @@ export function parseListArgs(argv: string[]): ListCliArgs {
     parsed.resource !== "dishes"
   ) {
     throw new Error("--detail is only valid for the plans or dishes resource");
+  }
+
+  return parsed;
+}
+
+export type DoctorCliArgs = {
+  dryRun: boolean;
+  yes: boolean;
+};
+
+export function parseDoctorArgs(argv: string[]): DoctorCliArgs {
+  const parsed: DoctorCliArgs = { dryRun: false, yes: false };
+
+  for (const token of argv) {
+    switch (token) {
+      case "--dry-run":
+        parsed.dryRun = true;
+        break;
+      case "--yes":
+        parsed.yes = true;
+        break;
+      default:
+        throw new Error(`Unknown flag: ${token}`);
+    }
   }
 
   return parsed;

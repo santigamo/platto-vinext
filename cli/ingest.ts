@@ -4,6 +4,7 @@ import path from "node:path";
 import type { ConvexHttpClient } from "convex/browser";
 
 import { toSlug } from "../shared/normalize";
+import { mapWithConcurrency, parseConcurrency } from "./utils/concurrency";
 import { convexFunctions, createConvexClient } from "./utils/convex";
 import { loadEnv, requireEnv } from "./utils/env";
 import { buildImportKey } from "./utils/hash";
@@ -23,7 +24,6 @@ import {
 } from "./utils/preferences";
 import { loadVersionedPrompt } from "./utils/prompts";
 import { type ParsedDiet, parsedDietSchema } from "./utils/schemas";
-import { mapWithConcurrency, parseConcurrency } from "./utils/concurrency";
 
 const DEFAULT_CONVEX_CONCURRENCY = 5;
 
@@ -61,7 +61,14 @@ async function main() {
 
   let ocrTextOverride: string | null = null;
   if (args.ocrTextPath) {
-    ocrTextOverride = (await readFile(args.ocrTextPath, "utf8")).trim();
+    const raw = (await readFile(args.ocrTextPath, "utf8")).trim();
+    // Strip OCR output delimiters produced by --ocr-only
+    const startTag = "--- OCR output ---";
+    const endTag = "--- End OCR output ---";
+    const si = raw.indexOf(startTag);
+    const ei = raw.indexOf(endTag);
+    ocrTextOverride =
+      si !== -1 && ei !== -1 ? raw.slice(si + startTag.length, ei).trim() : raw;
     if (!ocrTextOverride) {
       throw new Error(`OCR text file is empty: ${args.ocrTextPath}`);
     }
@@ -296,9 +303,12 @@ async function buildPreview(
       return Boolean(existing);
     }),
     mapWithConcurrency(uniqueRules, convexConcurrency, async (rule) => {
-      const existing = await convex.query(convexFunctions.rules.getByNormalized, {
-        normalized: rule.normalized,
-      });
+      const existing = await convex.query(
+        convexFunctions.rules.getByNormalized,
+        {
+          normalized: rule.normalized,
+        },
+      );
       return Boolean(existing);
     }),
   ]);

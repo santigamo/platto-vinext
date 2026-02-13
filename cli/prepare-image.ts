@@ -5,7 +5,9 @@ import path from "node:path";
 import { parsePrepareImageArgs } from "./utils/io";
 
 async function main() {
-  const args = parsePrepareImageArgs(process.argv.slice(2).filter((a) => a !== "--"));
+  const args = parsePrepareImageArgs(
+    process.argv.slice(2).filter((a) => a !== "--"),
+  );
   const inputPath = path.resolve(args.inputPath);
   const outputPath = path.resolve(args.outPath);
 
@@ -45,7 +47,14 @@ async function main() {
       );
     }
     await ensureCommandExists("sips");
-    await runCommand("sips", ["-s", "format", "jpeg", inputPath, "--out", outputPath]);
+    await runCommand("sips", [
+      "-s",
+      "format",
+      "jpeg",
+      inputPath,
+      "--out",
+      outputPath,
+    ]);
     console.log(outputPath);
     return;
   }

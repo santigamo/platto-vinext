@@ -14,6 +14,7 @@
     "cli:shopping": "tsx cli/shopping.ts",
     "cli:list": "tsx cli/list.ts",
     "cli:prepare-image": "tsx cli/prepare-image.ts",
+    "cli:doctor": "tsx cli/doctor.ts",
     "lint": "biome check",
     "format": "biome format --write",
     "typecheck": "tsc --noEmit",

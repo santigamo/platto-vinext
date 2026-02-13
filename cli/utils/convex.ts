@@ -120,6 +120,11 @@ export const convexFunctions = {
       },
       { dishId: string; slug: string; created: boolean }
     >("dishes:upsert"),
+    rename: makeFunctionReference<
+      "mutation",
+      { dishId: string; nameOriginal: string },
+      { ok: true } | { ok: false; reason: string }
+    >("dishes:rename"),
     setTotalMacros: makeFunctionReference<
       "mutation",
       {

@@ -18,6 +18,7 @@ import type * as ingredients from "../ingredients.js";
 import type * as lib_normalize from "../lib/normalize.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as rules from "../rules.js";
+import type * as waitlist from "../waitlist.js";
 
 import type {
   ApiFromModules,
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   "lib/normalize": typeof lib_normalize;
   "lib/validators": typeof lib_validators;
   rules: typeof rules;
+  waitlist: typeof waitlist;
 }>;
 
 /**

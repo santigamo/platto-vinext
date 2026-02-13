@@ -146,6 +146,34 @@ export const upsert = mutation({
   },
 });
 
+export const rename = mutation({
+  args: {
+    dishId: v.id("dishes"),
+    nameOriginal: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const newSlug = toSlug(args.nameOriginal);
+    if (newSlug.length === 0) {
+      return { ok: false as const, reason: "empty_slug" };
+    }
+
+    const collision = await ctx.db
+      .query("dishes")
+      .withIndex("by_slug", (q) => q.eq("slug", newSlug))
+      .unique();
+
+    if (collision && collision._id !== args.dishId) {
+      return { ok: false as const, reason: "slug_collision" };
+    }
+
+    await ctx.db.patch(args.dishId, {
+      nameOriginal: args.nameOriginal,
+      slug: newSlug,
+    });
+    return { ok: true as const };
+  },
+});
+
 export const setTotalMacros = mutation({
   args: {
     dishId: v.id("dishes"),
