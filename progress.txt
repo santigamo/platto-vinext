@@ -35,6 +35,18 @@ Started: 2026-02-09
 - db/schema.ts
 - app/auth/actions.ts
 ---
+
+## [2026-02-13 12:18 CET] - [Remove `cli:record` command]
+- Removed the `cli:record` orchestration command because it will no longer be used.
+- Files changed:
+  - package.json
+  - cli/record.ts
+  - cli/utils/io.ts
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - When a CLI command is deprecated, remove both the executable entrypoint and parser/docs references in the same iteration to avoid dead paths.
+---
 ,3
 
 ## [2026-02-09 18:42 CET] - [Phase 1 Convex Data Model]

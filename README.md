@@ -212,28 +212,6 @@ pnpm cli:list stats
 | `--unmapped` | Solo para `dishes`: sin ingredientes mapeados |
 | `--detail` | Para `plans` y `dishes`: imprime detalle (plan dia/comida o ingredientes/macros) |
 
-### 6. Grabacion (build in public)
-
-`cli:record` orquesta una demo en terminal: corre `ingest (todas las imagenes en data/diets) -> bootstrap -> generate -> shopping`, e imprime el plan generado (`cli:list plans --detail --limit 1`).
-
-```bash
-# Ingiere todas las imagenes dentro de data/diets/
-pnpm cli:record --week-start 2026-02-16 --people 2
-```
-
-| Flag | Descripcion |
-|------|-------------|
-| `--week-start YYYY-MM-DD` | Obligatorio (lunes) |
-| `--diets-dir path` | Directorio con imagenes (default: `data/diets`) |
-| `--people N` | Personas (para generate) |
-| `--no-clear` | No limpia la terminal |
-| `--no-pause` | No pide Enter entre pasos |
-| `--continue-on-error` | Sigue aunque falle alguna ingesta |
-| `--ingest-concurrency N` | Paraleliza ingestas (default 1; para grabar, mejor 1) |
-| `--bootstrap-max N` | Limita platos a bootstrap |
-| `--skip-bootstrap` | Salta bootstrap (probablemente rompe shopping) |
-| `--preferences ruta.md` | Override del archivo de preferencias |
-
 ## Desarrollo
 
 ```bash
