@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://platto.food"),
+  metadataBase: new URL("https://www.platto.food"),
   title: "Platto — Turn old diet plans into fresh weekly meals",
   description:
     "Platto reads your nutritionist's diet plans and builds weekly meals with a grocery list. No new apps. No starting from scratch.",
