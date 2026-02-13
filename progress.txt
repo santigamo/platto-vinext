@@ -607,3 +607,44 @@ Started: 2026-02-09
   - Benchmark ingest using built-in stage logs (`Preview checks done`, `Persisting done`) and compare settings with identical input images.
   - Tune down to `3` only when real timeout/rate-limit signals appear; otherwise keep `5` for better preview latency.
 ---
+
+## [2026-02-13 14:10 CET] - [OCR-only ingest mode]
+- Added `--ocr-only` to `cli:ingest` to run just the OCR step and print extracted text (no LLM, no Convex).
+- Added a small CLI arg parser test to keep flags stable.
+- Files changed:
+  - cli/utils/io.ts
+  - cli/utils/io.ingest.test.ts
+  - cli/ingest.ts
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - When evaluating OCR robustness, having an OCR-only mode makes it easy to benchmark "bad photos" without involving LLM/DB noise.
+---
+
+## [2026-02-13 14:15 CET] - [Prepare diet media (MP4/HEIC -> JPG)]
+- Added `cli:prepare-image` to quickly convert MP4/HEIC inputs into a `.jpg` ready for `cli:ingest`.
+- Uses `ffmpeg` to extract a single frame from video, and macOS `sips` for HEIC conversion.
+- Added parser tests + docs so usage stays stable.
+- Files changed:
+  - package.json
+  - cli/prepare-image.ts
+  - cli/utils/io.ts
+  - cli/utils/io.prepare-image.test.ts
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - Keep ingestion tooling simple: generate a deterministic `.jpg` artifact first, then evaluate OCR/LLM separately.
+---
+
+## [2026-02-13 14:48 CET] - [Reuse OCR output in ingest]
+- Added `--ocr-text <path>` to `cli:ingest` to skip OCR calls and reuse previously extracted OCR text.
+- Kept this mutually exclusive with `--ocr-only`.
+- Files changed:
+  - cli/utils/io.ts
+  - cli/utils/io.ingest.test.ts
+  - cli/ingest.ts
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - When benchmarking OCR, persist the text once and feed `--ocr-text` into ingest to avoid paying OCR again during prompt/model iteration.
+---

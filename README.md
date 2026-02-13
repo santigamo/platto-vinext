@@ -99,6 +99,28 @@ requireProteinShakeDaily: true
 
 ## Uso
 
+### 0. Preparar archivos (MP4/HEIC -> JPG)
+
+Algunas dietas vienen como video (`.mp4`) o como foto (`.heic`). Para ingestarlas, primero conviene sacar un frame / convertir a JPEG:
+
+```bash
+# MP4 -> captura de frame (default: 00:00:01)
+pnpm cli:prepare-image data/diets/dieta-mala.mp4
+
+# Elegir timestamp
+pnpm cli:prepare-image data/diets/dieta-mala.mp4 --time 00:00:03
+
+# HEIC -> JPEG
+pnpm cli:prepare-image data/diets/dieta-mala.heic
+
+# Output path custom
+pnpm cli:prepare-image data/diets/dieta-mala.heic --out data/diets/dieta-mala.jpg
+```
+
+Requisitos:
+- Para MP4: `ffmpeg` instalado.
+- Para HEIC: macOS `sips` (incluido por defecto en macOS).
+
 ### 1. Ingestar una dieta
 
 ```bash
@@ -117,6 +139,8 @@ Formatos de imagen probados para OCR: `.jpg`, `.jpeg`, `.png`, `.webp`, `.avif`.
 | `--yes` | Salta confirmacion |
 | `--force` | Re-ingesta aunque ya exista el importKey |
 | `--store-raw` | Guarda OCR/LLM raw en la tabla imports |
+| `--ocr-only` | Ejecuta solo OCR y muestra el texto (no llama al LLM ni escribe en DB) |
+| `--ocr-text ruta.txt` | Usa un OCR ya extraido (salta el OCR y pasa el texto directo al LLM) |
 | `--prompt-version v1` | Selecciona `prompts/parse-diet-image.v1.txt` (tambien se guarda su hash en `imports.promptHash`) |
 | `--max-retries 2` | Reintentos si el LLM devuelve JSON invalido |
 | `--preferences ruta.md` | Override del archivo de preferencias (default: `data/preferences.md`) |

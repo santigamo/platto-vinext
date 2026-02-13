@@ -1,5 +1,6 @@
 import { stdin as input, stdout as output } from "node:process";
 import { createInterface } from "node:readline/promises";
+import path from "node:path";
 
 export type IngestCliArgs = {
   imagePath: string;
@@ -7,6 +8,8 @@ export type IngestCliArgs = {
   yes: boolean;
   force: boolean;
   storeRaw: boolean;
+  ocrOnly: boolean;
+  ocrTextPath?: string;
   promptVersion: string;
   maxRetries: number;
   preferencesPath?: string;
@@ -49,6 +52,12 @@ export type ListCliArgs = {
   limit: number;
 };
 
+export type PrepareImageCliArgs = {
+  inputPath: string;
+  outPath: string;
+  time: string;
+};
+
 export function parseIngestArgs(argv: string[]): IngestCliArgs {
   const parsed: IngestCliArgs = {
     imagePath: "",
@@ -56,6 +65,8 @@ export function parseIngestArgs(argv: string[]): IngestCliArgs {
     yes: false,
     force: false,
     storeRaw: false,
+    ocrOnly: false,
+    ocrTextPath: undefined,
     promptVersion: "v1",
     maxRetries: 2,
     preferencesPath: undefined,
@@ -86,6 +97,20 @@ export function parseIngestArgs(argv: string[]): IngestCliArgs {
       case "--store-raw":
         parsed.storeRaw = true;
         break;
+      case "--ocr-only":
+        parsed.ocrOnly = true;
+        break;
+      case "--ocr-text": {
+        const value = inlineValue ?? argv[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --ocr-text");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        parsed.ocrTextPath = value;
+        break;
+      }
       case "--prompt-version": {
         const value = inlineValue ?? argv[i + 1];
         if (!value) {
@@ -130,8 +155,12 @@ export function parseIngestArgs(argv: string[]): IngestCliArgs {
 
   if (!parsed.imagePath) {
     throw new Error(
-      "Usage: pnpm cli:ingest <image-path> [--dry-run] [--yes] [--force] [--store-raw] [--prompt-version v1] [--max-retries 2] [--preferences data/preferences.md]",
+      "Usage: pnpm cli:ingest <image-path> [--ocr-only] [--ocr-text ocr.txt] [--dry-run] [--yes] [--force] [--store-raw] [--prompt-version v1] [--max-retries 2] [--preferences data/preferences.md]",
     );
+  }
+
+  if (parsed.ocrOnly && parsed.ocrTextPath) {
+    throw new Error("Use either --ocr-only or --ocr-text, not both.");
   }
 
   return parsed;
@@ -140,6 +169,76 @@ export function parseIngestArgs(argv: string[]): IngestCliArgs {
 export async function askForConfirmation(prompt: string): Promise<boolean> {
   const answer = await promptText(`${prompt} [y/N]: `);
   return ["y", "yes", "s", "si"].includes(answer.trim().toLowerCase());
+}
+
+export function parsePrepareImageArgs(argv: string[]): PrepareImageCliArgs {
+  const parsed: PrepareImageCliArgs = {
+    inputPath: "",
+    outPath: "",
+    time: "00:00:01",
+  };
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const token = argv[i];
+    if (!token.startsWith("--")) {
+      if (!parsed.inputPath) {
+        parsed.inputPath = token;
+      } else {
+        throw new Error(`Unexpected positional arg: ${token}`);
+      }
+      continue;
+    }
+
+    const [flag, inlineValue] = token.split("=", 2);
+    switch (flag) {
+      case "--out": {
+        const value = inlineValue ?? argv[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --out");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        parsed.outPath = value;
+        break;
+      }
+      case "--time": {
+        const value = inlineValue ?? argv[i + 1];
+        if (!value) {
+          throw new Error("Missing value for --time");
+        }
+        if (!inlineValue) {
+          i += 1;
+        }
+        parsed.time = value;
+        break;
+      }
+      default:
+        throw new Error(`Unknown flag: ${flag}`);
+    }
+  }
+
+  if (!parsed.inputPath) {
+    throw new Error(
+      "Usage: pnpm cli:prepare-image <path.(mp4|heic|jpg|png|...)> [--out out.jpg] [--time 00:00:01]",
+    );
+  }
+
+  if (!parsed.outPath) {
+    const extension = path.extname(parsed.inputPath).toLowerCase();
+    const basename = path.basename(parsed.inputPath, extension);
+    const dir = path.dirname(parsed.inputPath);
+    if (extension === ".mp4" || extension === ".mov" || extension === ".m4v") {
+      parsed.outPath = path.join(dir, `${basename}_frame.jpg`);
+    } else if (extension === ".heic" || extension === ".heif") {
+      parsed.outPath = path.join(dir, `${basename}.jpg`);
+    } else {
+      // Supported OCR image formats already work as-is; no conversion by default.
+      parsed.outPath = parsed.inputPath;
+    }
+  }
+
+  return parsed;
 }
 
 export function parseBootstrapArgs(argv: string[]): BootstrapCliArgs {

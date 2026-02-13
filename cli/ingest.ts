@@ -44,6 +44,30 @@ async function main() {
 
   await assertFileExists(imagePath);
 
+  if (args.ocrOnly) {
+    console.log("[ingest] Running OCR (ocr-only)...");
+    const ocrText = await runOcr({
+      provider: env.OCR_PROVIDER,
+      apiKey: requireEnv(env.MISTRAL_API_KEY, "MISTRAL_API_KEY"),
+      model: env.MISTRAL_OCR_MODEL,
+      imagePath,
+    });
+
+    console.log("--- OCR output ---");
+    console.log(ocrText);
+    console.log("--- End OCR output ---\n");
+    return;
+  }
+
+  let ocrTextOverride: string | null = null;
+  if (args.ocrTextPath) {
+    ocrTextOverride = (await readFile(args.ocrTextPath, "utf8")).trim();
+    if (!ocrTextOverride) {
+      throw new Error(`OCR text file is empty: ${args.ocrTextPath}`);
+    }
+    console.log(`[ingest] Using OCR text override from ${args.ocrTextPath}`);
+  }
+
   const promptArtifact = await loadVersionedPrompt(
     "parse-diet-image",
     args.promptVersion,
@@ -76,13 +100,17 @@ async function main() {
     return;
   }
 
-  console.log("[ingest] Running OCR...");
-  const ocrText = await runOcr({
-    provider: env.OCR_PROVIDER,
-    apiKey: requireEnv(env.MISTRAL_API_KEY, "MISTRAL_API_KEY"),
-    model: env.MISTRAL_OCR_MODEL,
-    imagePath,
-  });
+  const ocrText = ocrTextOverride
+    ? ocrTextOverride
+    : await (async () => {
+        console.log("[ingest] Running OCR...");
+        return await runOcr({
+          provider: env.OCR_PROVIDER,
+          apiKey: requireEnv(env.MISTRAL_API_KEY, "MISTRAL_API_KEY"),
+          model: env.MISTRAL_OCR_MODEL,
+          imagePath,
+        });
+      })();
 
   console.log("--- OCR output ---");
   console.log(ocrText);
