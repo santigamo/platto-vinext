@@ -63,6 +63,11 @@ export default defineSchema({
     notes: v.optional(v.string()),
   }).index("by_plan", ["planId"]),
 
+  waitlistEntries: defineTable({
+    email: v.string(),
+    createdAt: v.number(),
+  }).index("by_email", ["email"]),
+
   imports: defineTable({
     importKey: v.string(),
     filePath: v.string(),

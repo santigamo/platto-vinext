@@ -1,65 +1,92 @@
-import Image from "next/image";
+import Link from "next/link";
+import { WaitlistForm } from "@/components/waitlist-form";
+
+const steps = [
+  {
+    cmd: "$ platto ingest diet.jpg",
+    output: "Extracting text...\nParsing meals...\nDone.",
+  },
+  {
+    cmd: "$ platto generate",
+    output: "Mon: Breakfast, Lunch, Dinner\nTue: Breakfast, Lunch, Dinner\n...",
+  },
+  {
+    cmd: "$ platto shopping",
+    output: "Chicken 1.2kg\nRice 500g\nBroccoli 3 units\n...",
+  },
+];
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="mx-auto max-w-2xl px-6">
+      {/* Hero */}
+      <section className="py-24 pb-16">
+        <p className="text-sm text-muted-foreground mb-8">platto</p>
+        <h1 className="text-4xl sm:text-5xl font-bold leading-tight tracking-tight mb-6">
+          I stopped seeing my nutritionist. I didn't stop eating well.
+        </h1>
+        <p className="text-lg text-muted-foreground leading-relaxed mb-10">
+          Platto turns your old diet plans into fresh weekly meals + grocery
+          lists.
+        </p>
+        <Link
+          href="#waitlist"
+          className="inline-flex h-10 items-center px-6 bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors"
+        >
+          Get early access
+        </Link>
+      </section>
+
+      {/* Visual Flow */}
+      <section className="pb-24">
+        <div className="flex flex-col sm:flex-row items-stretch gap-3">
+          {steps.map((step, i) => (
+            <div key={step.cmd} className="contents">
+              <div className="border border-border p-4 flex-1 min-w-0">
+                <p className="text-xs font-medium mb-2">{step.cmd}</p>
+                <pre className="text-xs text-muted-foreground whitespace-pre leading-relaxed">
+                  {step.output}
+                </pre>
+              </div>
+              {i < steps.length - 1 && (
+                <>
+                  <span className="hidden sm:flex items-center text-muted-foreground text-sm">
+                    →
+                  </span>
+                  <span className="flex sm:hidden justify-center text-muted-foreground text-sm py-1">
+                    ↓
+                  </span>
+                </>
+              )}
+            </div>
+          ))}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </section>
+
+      {/* Who this is for */}
+      <section className="pb-24">
+        <p className="text-base leading-relaxed text-muted-foreground">
+          If you've been to a nutritionist, have the diet plans buried in a
+          drawer somewhere, and now you're winging your meals every week... this
+          is for you. Platto reads those diets, understands what you can eat,
+          and builds your weekly plan with a grocery list. No new apps to fill
+          out. No starting from scratch.
+        </p>
+      </section>
+
+      {/* Waitlist */}
+      <section id="waitlist" className="pb-24">
+        <p className="text-base leading-relaxed mb-6">
+          Platto is under development. Drop your email and I'll let you know
+          when it's ready.
+        </p>
+        <WaitlistForm />
+      </section>
+
+      {/* Footer */}
+      <footer className="pb-12 text-center">
+        <p className="text-sm text-muted-foreground">platto</p>
+      </footer>
     </div>
   );
 }

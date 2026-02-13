@@ -21,6 +21,7 @@ Started: 2026-02-09
 - Make ingest concurrency tunable via `NUTRIPLAN_INGEST_CONCURRENCY` (default 5) so benchmarking/tuning can switch `1/3/5` without code edits.
 - Reuse `shared/normalize.ts` from both `cli/` and `convex/`; avoid CLI imports from `convex/lib/*`.
 - For Mistral Basic OCR, parse only `pages[].markdown` as extracted text (no legacy `text` fallback path).
+- Convex frontend: `ConvexClientProvider` ("use client") in `src/components/`, reads `NEXT_PUBLIC_CONVEX_URL`, wraps children in layout.
 - Preferences memory must be optional: missing `data/preferences.md` is a safe no-op for ingest/bootstrap/generate.
 - For `generate`, parse only fenced YAML for deterministic rules (`hard`, `soft`, `substitutions`, `avoid`, `freeSlots`, `requireProteinShakeDaily`) and use free-form `Global` + `Generate` text only as bounded LLM context.
 - Keep `generate` robust with two layers: LLM composition/review for quality, then deterministic post-enforcement for strict preferences (e.g. free slots and mandatory daily shake).
@@ -647,4 +648,23 @@ Started: 2026-02-09
   - progress.txt
 - **Learnings for future iterations:**
   - When benchmarking OCR, persist the text once and feed `--ocr-text` into ingest to avoid paying OCR again during prompt/model iteration.
+---
+
+## [2026-02-13 17:00 CET] - [Landing page + waitlist]
+- Built landing page with hero, terminal-aesthetic visual flow, "who this is for" copy, and email waitlist.
+- Wired Convex frontend: created `ConvexClientProvider`, wrapped layout, added `waitlistEntries` table with `join` mutation (idempotent by email index).
+- Installed shadcn `button` + `input` components and auto-fixed Biome formatting.
+- Files changed:
+  - src/app/page.tsx (rewrite)
+  - src/app/layout.tsx (metadata + ConvexClientProvider)
+  - src/components/convex-client-provider.tsx (new)
+  - src/components/waitlist-form.tsx (new)
+  - src/components/ui/button.tsx (shadcn generated)
+  - src/components/ui/input.tsx (shadcn generated)
+  - convex/schema.ts (added waitlistEntries)
+  - convex/waitlist.ts (new)
+- **Learnings for future iterations:**
+  - Convex frontend wiring: create a `"use client"` provider that instantiates `ConvexReactClient` with `NEXT_PUBLIC_CONVEX_URL`, wrap in layout.
+  - shadcn generated files need Biome auto-fix (`pnpm biome check --fix`) for import ordering and semicolons.
+  - `.next/types/` can accumulate duplicate files; delete them before typecheck if tsc reports `Duplicate identifier`.
 ---
