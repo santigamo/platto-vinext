@@ -1,18 +1,6 @@
-import {
-  Calendar03Icon,
-  ImageUploadIcon,
-  ShoppingBasketCheckIn01Icon,
-} from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { DemoVideo } from "@/components/demo-video";
+import { InteractiveDemo } from "@/components/interactive-demo";
 import { WaitlistForm } from "@/components/waitlist-form";
-
-const steps = [
-  { icon: ImageUploadIcon, label: "Upload your diet" },
-  { icon: Calendar03Icon, label: "Get your weekly plan" },
-  { icon: ShoppingBasketCheckIn01Icon, label: "Grocery list ready" },
-];
 
 export default function Home() {
   return (
@@ -35,34 +23,9 @@ export default function Home() {
         </Link>
       </section>
 
-      {/* Visual Flow */}
-      <section className="pb-16">
-        <div className="flex items-center justify-between gap-2 sm:gap-4">
-          {steps.map((step, i) => (
-            <div key={step.label} className="contents">
-              <div className="flex flex-col items-center gap-2 text-center">
-                <HugeiconsIcon
-                  icon={step.icon}
-                  size={28}
-                  className="text-muted-foreground"
-                />
-                <span className="text-xs sm:text-sm text-muted-foreground">
-                  {step.label}
-                </span>
-              </div>
-              {i < steps.length - 1 && (
-                <span className="text-muted-foreground text-sm shrink-0">
-                  →
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Demo video — drop demo.mp4 in public/ to enable */}
+      {/* Interactive Demo */}
       <section className="pb-24">
-        <DemoVideo />
+        <InteractiveDemo />
       </section>
 
       {/* Who this is for */}
