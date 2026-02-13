@@ -19,7 +19,7 @@ export default function Home() {
     <div className="mx-auto max-w-2xl px-6">
       {/* Hero */}
       <section className="py-24 pb-16">
-        <p className="text-sm text-muted-foreground mb-8">platto</p>
+        <p className="text-lg font-bold text-primary mb-8">platto</p>
         <h1 className="text-4xl sm:text-5xl font-bold leading-tight tracking-tight mb-6">
           I stopped seeing my nutritionist. I didn't stop eating well.
         </h1>
