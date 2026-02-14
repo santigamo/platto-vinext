@@ -668,3 +668,29 @@ Started: 2026-02-09
   - shadcn generated files need Biome auto-fix (`pnpm biome check --fix`) for import ordering and semicolons.
   - `.next/types/` can accumulate duplicate files; delete them before typecheck if tsc reports `Duplicate identifier`.
 ---
+
+## [2026-02-14 12:50 CET] - [Integrate Vercel Analytics in Next.js app]
+- Added Vercel Analytics to the Next.js root layout so tracking loads globally across the app.
+- Added `@vercel/analytics` dependency and documented it in the project stack line.
+- Files changed:
+  - package.json
+  - pnpm-lock.yaml
+  - src/app/layout.tsx
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - For App Router projects, place `Analytics` from `@vercel/analytics/next` in `src/app/layout.tsx` (inside `<body>`) for one-time global instrumentation.
+---
+
+## [2026-02-14 12:51 CET] - [Integrate Vercel Speed Insights in Next.js app]
+- Added Vercel Speed Insights to the Next.js root layout so performance metrics are collected globally.
+- Added `@vercel/speed-insights` dependency and documented it in the project stack line.
+- Files changed:
+  - package.json
+  - pnpm-lock.yaml
+  - src/app/layout.tsx
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - For App Router projects, place `SpeedInsights` from `@vercel/speed-insights/next` in `src/app/layout.tsx` (inside `<body>`) to enable site-wide instrumentation.
+---

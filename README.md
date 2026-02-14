@@ -2,7 +2,7 @@
 
 CLI pipeline para planificacion de comidas: ingestas fotos de dietas, extrae platos e ingredientes, genera planes semanales y listas de compra.
 
-**Stack**: Next.js + Convex + Mistral OCR + Vercel AI SDK + AI Gateway (default: GPT-5.2)
+**Stack**: Next.js + Convex + Mistral OCR + Vercel AI SDK + AI Gateway (default: GPT-5.2) + Vercel Analytics + Vercel Speed Insights
 
 ## Flujo de trabajo
 
