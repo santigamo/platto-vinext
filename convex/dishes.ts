@@ -2,6 +2,14 @@ import { v } from "convex/values";
 
 import { toSlug } from "../shared/normalize";
 import { mutation, query } from "./_generated/server";
+import {
+  type DishSeason,
+  dishSeasonValidator,
+  MEAL_TYPES,
+  type MealType,
+  mealTypesValidator,
+  normalizeMealTypes,
+} from "./lib/dishMetadata";
 import { totalMacrosValidator } from "./lib/validators";
 
 export const getBySlug = query({
@@ -19,6 +27,14 @@ export const getById = query({
   args: { dishId: v.id("dishes") },
   handler: async (ctx, args) => {
     return await ctx.db.get(args.dishId);
+  },
+});
+
+export const getByIds = query({
+  args: { dishIds: v.array(v.id("dishes")) },
+  handler: async (ctx, args) => {
+    const results = await Promise.all(args.dishIds.map((id) => ctx.db.get(id)));
+    return results.filter((d) => d !== null);
   },
 });
 
@@ -64,11 +80,27 @@ export const listForPlanning = query({
     excludedIngredientSlugs: v.array(v.string()),
   },
   handler: async (ctx, args) => {
+    const mealTypeSet = new Set<string>(MEAL_TYPES);
     const excluded = new Set(args.excludedIngredientSlugs.map(toSlug));
     const dishes = await ctx.db.query("dishes").collect();
     const planningDishes = [];
 
     for (const dish of dishes) {
+      const rawMealTypes = (dish as { mealTypes?: unknown }).mealTypes;
+      const normalizedMealTypes = Array.isArray(rawMealTypes)
+        ? normalizeMealTypes(
+            rawMealTypes.filter(
+              (value): value is MealType =>
+                typeof value === "string" && mealTypeSet.has(value),
+            ),
+          )
+        : [];
+      if (normalizedMealTypes.length === 0) {
+        throw new Error(
+          `Dish "${dish.slug}" is missing valid mealTypes. Run metadata backfill/bootstrap (or wipe DB) before generating plans.`,
+        );
+      }
+
       const relations = await ctx.db
         .query("dishIngredients")
         .withIndex("by_dish", (q) => q.eq("dishId", dish._id))
@@ -100,6 +132,8 @@ export const listForPlanning = query({
         slug: dish.slug,
         mapped,
         ingredientSlugs,
+        mealTypes: normalizedMealTypes,
+        season: dish.season,
         totalMacros: dish.totalMacros,
       });
     }
@@ -139,6 +173,7 @@ export const upsert = mutation({
       nameOriginal: args.nameOriginal,
       slug,
       tags: args.tags,
+      mealTypes: [...MEAL_TYPES],
       totalMacros: args.totalMacros,
       createdAt: Date.now(),
     });
@@ -181,6 +216,29 @@ export const setTotalMacros = mutation({
   },
   handler: async (ctx, args) => {
     await ctx.db.patch(args.dishId, { totalMacros: args.totalMacros });
+    return { dishId: args.dishId };
+  },
+});
+
+export const setMetadata = mutation({
+  args: {
+    dishId: v.id("dishes"),
+    mealTypes: mealTypesValidator,
+    season: v.optional(dishSeasonValidator),
+  },
+  handler: async (ctx, args) => {
+    const normalizedMealTypes = normalizeMealTypes(args.mealTypes);
+    if (normalizedMealTypes.length === 0) {
+      throw new Error("mealTypes must include at least one valid meal type");
+    }
+
+    const patch: { mealTypes: MealType[]; season?: DishSeason } = {
+      mealTypes: normalizedMealTypes,
+    };
+    if (args.season !== undefined) {
+      patch.season = args.season;
+    }
+    await ctx.db.patch(args.dishId, patch);
     return { dishId: args.dishId };
   },
 });

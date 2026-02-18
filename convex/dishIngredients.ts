@@ -4,6 +4,47 @@ import { convertQuantity, type Unit } from "../shared/units";
 import { mutation, query } from "./_generated/server";
 import { unitValidator } from "./lib/validators";
 
+export const listByDishIdsWithIngredient = query({
+  args: { dishIds: v.array(v.id("dishes")) },
+  handler: async (ctx, args) => {
+    const result: Record<
+      string,
+      Array<{
+        quantity: number;
+        unit: string;
+        ingredient: {
+          name: string;
+          slug: string;
+          category: string;
+        } | null;
+      }>
+    > = {};
+    for (const dishId of args.dishIds) {
+      const relations = await ctx.db
+        .query("dishIngredients")
+        .withIndex("by_dish", (q) => q.eq("dishId", dishId))
+        .collect();
+      const items = [];
+      for (const relation of relations) {
+        const ingredient = await ctx.db.get(relation.ingredientId);
+        items.push({
+          quantity: relation.quantity,
+          unit: relation.unit,
+          ingredient: ingredient
+            ? {
+                name: ingredient.name,
+                slug: ingredient.slug,
+                category: ingredient.category,
+              }
+            : null,
+        });
+      }
+      result[dishId] = items;
+    }
+    return result;
+  },
+});
+
 export const listByDishWithIngredient = query({
   args: { dishId: v.id("dishes") },
   handler: async (ctx, args) => {

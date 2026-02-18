@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildShoppingAggregation,
   formatShoppingListText,
-} from "./shoppingAggregator";
+} from "../../shared/shoppingAggregator";
 
 describe("buildShoppingAggregation", () => {
   it("aggregates by ingredient+unit and applies conversion thresholds", () => {

@@ -1,7 +1,7 @@
-import { normalizeText, toSlug } from "../../shared/normalize";
+import { normalizeText, toSlug } from "./normalize";
 import type { PlanningDish } from "./generatePlanner";
 import type { GeneratedPlan } from "./generateSchemas";
-import { MEAL_TYPES, type MealType } from "./schemas";
+import { MEAL_TYPES, type MealType } from "./dishMetadata";
 
 const DESSERT_HINTS = [
   "fruta",
@@ -571,7 +571,6 @@ function isFillingSnackDish(dish: PlanningDish) {
 }
 
 function isFillingBreakfastDish(dish: PlanningDish) {
-  // Breakfast satiety: prefer protein, or dairy+carb, or protein+carb.
   return (
     isProteinDish(dish) ||
     (isDairyDish(dish) && isCarbDish(dish)) ||

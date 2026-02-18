@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
+import { dishSeasonValidator, mealTypesValidator } from "./lib/dishMetadata";
 import {
   macrosPer100Validator,
   totalMacrosValidator,
@@ -12,6 +13,8 @@ export default defineSchema({
     nameOriginal: v.string(),
     slug: v.string(),
     tags: v.optional(v.array(v.string())),
+    mealTypes: mealTypesValidator,
+    season: v.optional(dishSeasonValidator),
     totalMacros: v.optional(totalMacrosValidator),
     createdAt: v.number(),
   }).index("by_slug", ["slug"]),

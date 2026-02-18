@@ -6,7 +6,7 @@ import { parseShoppingArgs } from "./utils/io";
 import {
   buildShoppingAggregation,
   formatShoppingListText,
-} from "./utils/shoppingAggregator";
+} from "../shared/shoppingAggregator";
 
 async function main() {
   const args = parseShoppingArgs(

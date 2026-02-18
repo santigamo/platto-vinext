@@ -1,5 +1,5 @@
-import { normalizeText } from "../../shared/normalize";
-import { MEAL_TYPES, type MealType } from "./schemas";
+import { normalizeText } from "./normalize";
+import { MEAL_TYPES, type MealType } from "./dishMetadata";
 
 export type PlanningDish = {
   _id: string;
@@ -7,6 +7,8 @@ export type PlanningDish = {
   slug: string;
   mapped: boolean;
   ingredientSlugs: string[];
+  mealTypes: MealType[];
+  season?: "verano" | "invierno" | "any";
   totalMacros?: {
     calories: number;
     protein: number;
@@ -168,15 +170,24 @@ export function buildWeeklyPlan(params: {
 function chooseDish(params: {
   dishes: PlanningDish[];
   dayIndex: number;
-  mealType: string;
+  mealType: MealType;
   variety: PlanVariety;
   seed: string;
   usageByDish: Map<string, number>;
   lastDayByDish: Map<string, number>;
   usedToday: Set<string>;
 }): PlanningDish {
-  const pool = params.dishes.filter((dish) => !params.usedToday.has(dish._id));
-  const candidates = pool.length > 0 ? pool : params.dishes;
+  const slotMatched = params.dishes.filter((dish) =>
+    dish.mealTypes.includes(params.mealType),
+  );
+  if (slotMatched.length === 0) {
+    throw new Error(
+      `No candidate dishes available for meal slot "${params.mealType}". Bootstrap more dishes for this slot or mark existing dishes as all-meal (mealTypes=MEAL_TYPES).`,
+    );
+  }
+
+  const pool = slotMatched.filter((dish) => !params.usedToday.has(dish._id));
+  const candidates = pool.length > 0 ? pool : slotMatched;
 
   const usageWeightByVariety: Record<PlanVariety, number> = {
     conservative: 1.2,

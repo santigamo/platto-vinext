@@ -25,10 +25,13 @@ Started: 2026-02-09
 - Preferences memory must be optional: missing `data/preferences.md` is a safe no-op for ingest/bootstrap/generate.
 - For `generate`, parse only fenced YAML for deterministic rules (`hard`, `soft`, `substitutions`, `avoid`, `freeSlots`, `requireProteinShakeDaily`) and use free-form `Global` + `Generate` text only as bounded LLM context.
 - Keep `generate` robust with two layers: LLM composition/review for quality, then deterministic post-enforcement for strict preferences (e.g. free slots and mandatory daily shake).
+- Dish metadata baseline: persist `mealTypes` as required on every dish (default `MEAL_TYPES` on creation), treat missing/invalid values as a hard failure in planning queries, and backfill old rows via `admin:backfillDishMetadataDefaults`.
 - Generate plan structure: week always starts on Monday; always 6 days (Mon-Sat) with pairing 0=3, 1=4, 2=5 to simplify meal prep.
 - Always bound preference context sent to LLM with deterministic truncation (first N lines, then N chars) and warn in CLI logs.
 - For plan auditing, `cli:list plans --detail` should print by `dayIndex` and `MEAL_TYPES` order with resolved dish names.
 - LLM calls use AI SDK (`createGateway` + `generateText`); never use raw `fetch()` for the gateway.
+- Shared generate/shopping utilities live in `shared/` (not `cli/utils/`); CLI tests still in `cli/utils/` reference `../../shared/` imports.
+- Web UI pages live under `src/app/app/` with `layout.tsx` providing the app shell (top bar + bottom tabs).
 - After adding Convex functions, sync with `pnpm convex dev --once` before remote calls.
 - Use `pnpm convex run admin:wipeAll` for full DB resets during testing.
 - CLI logging: `[command]` prefix for step logs, `(N/M)` inline for batch progress, `[cmd] Done.` with summary. LLM provider already logs `[llm]` with timing.
@@ -693,4 +696,93 @@ Started: 2026-02-09
   - progress.txt
 - **Learnings for future iterations:**
   - For App Router projects, place `SpeedInsights` from `@vercel/speed-insights/next` in `src/app/layout.tsx` (inside `<body>`) to enable site-wide instrumentation.
+---
+
+## [2026-02-18 11:57 CET] - [Dish metadata design plan hardening]
+- Updated the dish metadata design plan to enforce required `mealTypes` (no backward-compat), add a shared `MEAL_TYPES` source of truth, and simplify LLM candidate truncation to deterministic shuffle + slice.
+- Files changed:
+  - docs/plans/2026-02-18-dish-metadata-design.md
+- **Learnings for future iterations:**
+  - If a new field becomes required in Convex, ensure every creation path sets it (e.g. default in `dishes:upsert`) or add an explicit migration/wipe step.
+  - Prefer deterministic shuffle over complex bucketing when the real problem is ordering bias.
+---
+
+## [2026-02-18 12:00 CET] - [Dish metadata plan refinements]
+- Added determinism/guardrails notes to the dish metadata plan: normalize persisted `mealTypes`, enforce seeded shuffle determinism, add `listForPlanning` guardrail, and document a token-efficient prompt format option.
+- Files changed:
+  - docs/plans/2026-02-18-dish-metadata-design.md
+- **Learnings for future iterations:**
+  - When metadata is required, normalize it at write time (dedupe + stable ordering) to keep behavior/test snapshots deterministic.
+---
+
+## [2026-02-18 12:12 CET] - [Implement dish metadata (mealTypes + season) in bootstrap/generate]
+- Implemented shared dish metadata constants/types (`MEAL_TYPES`, `DISH_SEASONS`) and wired them across CLI + Convex as a single source of truth.
+- Extended Convex dish model/query/mutations:
+  - `dishes` schema now includes required `mealTypes` and optional `season`.
+  - `dishes:upsert` now defaults new dishes to `mealTypes=MEAL_TYPES`.
+  - Added `dishes:setMetadata` (normalizes dedupe + fixed order).
+  - `dishes:listForPlanning` now returns `mealTypes` + `season` and fails fast if metadata is missing/invalid.
+- Added admin migration helper `admin:backfillDishMetadataDefaults` for legacy dishes missing `mealTypes`.
+- Extended bootstrap JSON contract/prompt/schema/persistence to include and save `mealTypes` + `season`.
+- Updated generate to:
+  - infer target season from `--week-start` and filter candidates before LLM truncation,
+  - replace alphabetical truncation with deterministic shuffle+slice,
+  - include `mealTypes` in LLM candidate prompt and slot-priority instruction,
+  - enforce meal-slot matching as hard behavior in `--no-llm` planner.
+- Added/updated tests:
+  - `cli/utils/bootstrapSchemas.test.ts`
+  - `cli/utils/generateCandidates.test.ts` (season inference + deterministic non-alphabetical selection)
+  - `cli/utils/generatePlanner.test.ts`
+  - `convex/phase1.mutations.test.ts`
+- Files changed:
+  - shared/dishMetadata.ts
+  - convex/lib/dishMetadata.ts
+  - convex/schema.ts
+  - convex/dishes.ts
+  - convex/admin.ts
+  - convex/phase1.mutations.test.ts
+  - convex/_generated/api.d.ts
+  - cli/utils/schemas.ts
+  - cli/utils/convex.ts
+  - cli/utils/bootstrapSchemas.ts
+  - cli/utils/bootstrapSchemas.test.ts
+  - cli/utils/generateCandidates.ts
+  - cli/utils/generateCandidates.test.ts
+  - cli/utils/generatePlanner.ts
+  - cli/utils/generatePlanner.test.ts
+  - cli/utils/generateReview.test.ts
+  - cli/bootstrap.ts
+  - cli/generate.ts
+  - cli/list.ts
+  - prompts/bootstrap-dish.txt
+  - README.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - For required new Convex fields, production data can block schema deploy immediately; keep an explicit admin backfill mutation ready before syncing schema in non-empty deployments.
+  - Candidate truncation bias is solved cleanly with deterministic shuffle+slice, without extra per-slot balancing complexity.
+---
+
+## [2026-02-18 12:30 CET] - [MVP Web UI — Plan/Today/Shop/Generate]
+- Extracted shared code from `cli/utils/` to `shared/`: `generatePlanner.ts`, `generateReview.ts`, `generateSchemas.ts`, `generateCandidates.ts`, `shoppingAggregator.ts`. Updated all CLI + test imports.
+- Added display constants to `shared/dishMetadata.ts`: `MEAL_LABELS`, `DAY_NAMES_ES`, `DAY_NAMES_SHORT_ES`.
+- Added Convex batch queries: `dishes:getByIds`, `dishIngredients:listByDishIdsWithIngredient`.
+- Built 4-page web UI under `/app` with terminal-aesthetic design:
+  - `/app` — Today's meals from active plan, current-meal highlight, redirect if out-of-range
+  - `/app/plan` — Week view with day tabs, meal cards per day
+  - `/app/shop` — Shopping checklist with category grouping, progress bar, localStorage persistence
+  - `/app/generate` — Form (week/people/goal) + server action for LLM plan generation + terminal-style loading UX
+- App shell layout: top bar (platto + week label), fixed bottom tabs (Hoy/Plan/Compra/Nuevo) with inverted active state.
+- Generate server action reuses all shared generate utilities and calls Vercel AI SDK `generateText` directly.
+- Files changed:
+  - shared/dishMetadata.ts, shared/generatePlanner.ts (new), shared/generateReview.ts (new), shared/generateSchemas.ts (new), shared/generateCandidates.ts (new), shared/shoppingAggregator.ts (new)
+  - cli/generate.ts, cli/shopping.ts (import updates)
+  - cli/utils/*.test.ts (import updates)
+  - convex/dishes.ts, convex/dishIngredients.ts, convex/schema.ts
+  - src/app/app/layout.tsx (new), src/app/app/page.tsx (new), src/app/app/plan/page.tsx (new), src/app/app/shop/page.tsx (new), src/app/app/generate/page.tsx (new), src/app/app/generate/actions.ts (new)
+- **Learnings for future iterations:**
+  - Server actions can import CLI utilities (Node.js modules like `cli/utils/preferences.ts`) since they run on the server; no need to extract everything to `shared/`.
+  - For Convex batch queries, using `Promise.all(ids.map(db.get))` is simpler than custom indexed queries for small batches.
+  - `ConvexHttpClient` in server actions needs `CONVEX_URL` or `NEXT_PUBLIC_CONVEX_URL` env var; both are accessible server-side.
+  - When Convex uses branded `Id<T>` types, cast `string` to `Id<T>` when interfacing with shared code that stores IDs as plain strings.
+  - For terminal-aesthetic loading UX without real streaming, simulated step progression with `setInterval` provides adequate user feedback.
 ---

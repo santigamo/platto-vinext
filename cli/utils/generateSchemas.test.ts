@@ -5,7 +5,7 @@ import {
   flattenGeneratedPlan,
   generatedPlanSchema,
   validateGeneratedPlanShape,
-} from "./generateSchemas";
+} from "../../shared/generateSchemas";
 
 describe("generatedPlanSchema", () => {
   it("accepts valid generated payload and flattens assignments", () => {

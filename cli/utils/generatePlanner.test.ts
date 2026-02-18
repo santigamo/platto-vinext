@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import { MEAL_TYPES } from "../../shared/dishMetadata";
 import {
   applyHardRuleFiltering,
   buildWeeklyPlan,
   classifyRules,
   validateGeneratedPlan,
-} from "./generatePlanner";
+} from "../../shared/generatePlanner";
 
 const DISHES = [
   {
@@ -14,6 +15,7 @@ const DISHES = [
     slug: "pollo-con-arroz",
     mapped: true,
     ingredientSlugs: ["pollo", "arroz"],
+    mealTypes: [...MEAL_TYPES],
   },
   {
     _id: "d2",
@@ -21,6 +23,7 @@ const DISHES = [
     slug: "ternera-con-verduras",
     mapped: true,
     ingredientSlugs: ["ternera", "verduras"],
+    mealTypes: [...MEAL_TYPES],
   },
   {
     _id: "d3",
@@ -28,6 +31,7 @@ const DISHES = [
     slug: "merluza-al-horno",
     mapped: true,
     ingredientSlugs: ["merluza"],
+    mealTypes: [...MEAL_TYPES],
   },
 ];
 

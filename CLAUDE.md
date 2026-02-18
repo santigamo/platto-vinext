@@ -4,7 +4,8 @@
 - **cli/** - CLI scripts: ingest, bootstrap, generate, shopping, list
 - **cli/providers/** - OCR and LLM adapters (`{ocr,llm}/`)
 - **cli/utils/** - Shared CLI utilities (json, ocr, llm routing wrappers)
-- **shared/** - Code shared between CLI and Convex (e.g. `normalize.ts`)
+- **shared/** - Code shared between CLI, Convex, and web UI (normalize, generate*, shoppingAggregator, dishMetadata)
+- **src/app/app/** - Web UI pages (Today, Plan, Shop, Generate) with app shell layout
 - **data/** - User data, preferences (`preferences.md`, gitignored)
 - **prompts/** - Prompt templates for ingest/generation
 
@@ -32,10 +33,12 @@
 
 - Persist macros at dish level and use `ingredients:upsert` + `dishIngredients:upsert` to avoid duplicate ingredients or duplicate dish-ingredient links.
 - Enforce a closed vocabulary for units (`g|ml|unidad`) and categories, and normalize bootstrap writes against `ingredients.canonicalUnit` (convert when metadata allows; otherwise fail with an actionable error).
+- Bootstrap must also persist dish metadata (`mealTypes`, `season`) via `dishes:setMetadata`; if unsure, use explicit safe defaults (`mealTypes=MEAL_TYPES`, `season=any`).
 
 ### Generate
 
 - Classify rules into hard/soft and apply hard-rule filtering before dish selection.
+- Candidate dish selection should use dish metadata: fail fast if any dish lacks valid `mealTypes`, infer season from `--week-start`, and use deterministic shuffle+slice (never alphabetical truncation) before LLM context limiting.
 - Validate generated plans before persistence: enforce day-index coverage for requested days and meal-key completeness; in algorithmic fallback this implies `days * 6` entries, while LLM mode may intentionally leave specific meal arrays empty (free slots).
 - `generate` keeps deterministic parsing from fenced YAML only (`## Generate`, with backward compatibility for `## Generate (No-LLM)`), and uses free-form `Global` + `Generate` text only as bounded LLM context.
 - For quality-sensitive plans, use a two-pass LLM flow (compose + review) and then apply deterministic post-enforcement for strict prefs like `freeSlots` and `requireProteinShakeDaily`.
@@ -68,3 +71,13 @@
 
 - Shared LLM JSON parsing (`parseJsonObject`) lives in `cli/utils/json.ts`; do not duplicate in individual CLI scripts.
 - Persist generation parameters (e.g. `people`) in the `dietPlans` record so downstream scripts (`shopping`) can default from plan context instead of requiring the user to re-specify.
+- Generate utilities (`generatePlanner`, `generateReview`, `generateSchemas`, `generateCandidates`) and `shoppingAggregator` live in `shared/` for use by both CLI and web UI.
+- Display constants (`MEAL_LABELS`, `DAY_NAMES_ES`, `DAY_NAMES_SHORT_ES`) live in `shared/dishMetadata.ts`.
+
+### Web UI
+
+- App routes live under `src/app/app/` with a shared client layout (`layout.tsx`) providing top bar + bottom navigation.
+- Bottom tabs use inverted `bg-foreground text-background` for active state, matching the terminal aesthetic.
+- Shopping page persists checked items in `localStorage` keyed by `planId`.
+- Generate page uses a Next.js server action that calls Vercel AI SDK `generateText` directly; reuses all shared generate utilities.
+- Server actions can import Node.js CLI utilities (e.g. `cli/utils/preferences.ts`) since they run server-side.

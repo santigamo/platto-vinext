@@ -1,26 +1,33 @@
-import { normalizeText, toSlug } from "../shared/normalize";
-import { convexFunctions, createConvexClient } from "./utils/convex";
-import { loadEnv, requireEnv } from "./utils/env";
+import { MEAL_TYPES } from "../shared/dishMetadata";
+import {
+  filterCandidatesBySeason,
+  inferTargetSeasonFromWeekStart,
+  selectCandidatesForLlm,
+  type TargetSeason,
+} from "../shared/generateCandidates";
 import {
   applyHardRuleFiltering,
   buildWeeklyPlan,
   classifyRules,
   type PlanningDish,
   validateGeneratedPlan,
-} from "./utils/generatePlanner";
+} from "../shared/generatePlanner";
 import {
   applyFreeSlots,
   buildReviewIssues,
   enforceDailyProteinShake,
   findProteinShakeCandidate,
-} from "./utils/generateReview";
+} from "../shared/generateReview";
 import {
   assertGeneratedPlanSlugsExist,
   flattenGeneratedPlan,
   type GeneratedPlan,
   generatedPlanSchema,
   validateGeneratedPlanShape,
-} from "./utils/generateSchemas";
+} from "../shared/generateSchemas";
+import { normalizeText, toSlug } from "../shared/normalize";
+import { convexFunctions, createConvexClient } from "./utils/convex";
+import { loadEnv, requireEnv } from "./utils/env";
 import { askForConfirmation, parseGenerateArgs } from "./utils/io";
 import { parseJsonObject } from "./utils/json";
 import { runLlm } from "./utils/llm";
@@ -31,7 +38,6 @@ import {
   preferencesContextFor,
 } from "./utils/preferences";
 import { loadPrompt } from "./utils/prompts";
-import { MEAL_TYPES } from "./utils/schemas";
 
 const GENERATE_LLM_RETRIES = 2;
 const MAX_LLM_CANDIDATES = 180;
@@ -91,13 +97,24 @@ async function main() {
 
   console.log("[generate] Filtering candidates...");
   const hardFiltered = applyHardRuleFiltering(rawCandidates, hard);
-  const candidates = hardFiltered.dishes;
+  const candidatesAfterHardRules = hardFiltered.dishes;
+  const targetSeason = inferTargetSeasonFromWeekStart(args.weekStart);
+  const candidates = filterCandidatesBySeason(
+    candidatesAfterHardRules,
+    targetSeason,
+  );
+  if (candidates.length === 0) {
+    throw new Error(
+      `No candidate dishes remain after season filtering (${targetSeason}). Add season='any' for year-round dishes or bootstrap more dishes for this season.`,
+    );
+  }
   console.log(
-    `[generate] ${rawCandidates.length} raw, ${candidates.length} after hard rules.`,
+    `[generate] ${rawCandidates.length} raw, ${candidatesAfterHardRules.length} after hard rules, ${candidates.length} after season filter (${targetSeason}).`,
   );
   console.log(
     `[generate] Day pairing: ${DAY_PAIRS.map(([a, b]) => `${a}=${b}`).join(", ")}`,
   );
+  const candidateSeed = `${args.weekStart}|${args.goal}|${args.variety}|${args.people}`;
 
   const notes = [
     `goal=${args.goal}`,
@@ -110,7 +127,12 @@ async function main() {
 
   const generateResult = args.noLlm
     ? {
-        entries: generateWithFallbackPlanner({ candidates, args, notes }),
+        entries: generateWithFallbackPlanner({
+          candidates,
+          args,
+          notes,
+          seed: candidateSeed,
+        }),
         reasoning: undefined,
       }
     : await generateWithLlm({
@@ -118,6 +140,7 @@ async function main() {
         args,
         env,
         notes,
+        seed: candidateSeed,
         hardRules: hard,
         softRules: soft,
         generatePreferences: preferences.generate,
@@ -137,7 +160,9 @@ async function main() {
     preferenceRequireProteinShakeDaily:
       preferences.generate.requireProteinShakeDaily,
     rawCandidates: rawCandidates.length,
-    filteredCandidates: candidates.length,
+    hardRuleFilteredCandidates: candidatesAfterHardRules.length,
+    seasonFilteredCandidates: candidates.length,
+    targetSeason,
     hardFilteringWarnings: hardFiltered.warnings,
   });
 
@@ -189,7 +214,9 @@ function printSummary(params: {
   preferenceFreeSlotsCount: number;
   preferenceRequireProteinShakeDaily: boolean;
   rawCandidates: number;
-  filteredCandidates: number;
+  hardRuleFilteredCandidates: number;
+  seasonFilteredCandidates: number;
+  targetSeason: TargetSeason;
   hardFilteringWarnings: string[];
 }) {
   console.log(`Mode: ${params.mode}`);
@@ -209,7 +236,7 @@ function printSummary(params: {
     `Preferences (generate YAML): hard=${params.preferenceHardRulesCount}, soft=${params.preferenceSoftRulesCount}, avoid=${params.preferenceAvoidCount}, freeSlots=${params.preferenceFreeSlotsCount}, proteinShakeDaily=${params.preferenceRequireProteinShakeDaily ? "yes" : "no"}`,
   );
   console.log(
-    `Candidates: raw=${params.rawCandidates}, after hard filters=${params.filteredCandidates}`,
+    `Candidates: raw=${params.rawCandidates}, after hard filters=${params.hardRuleFilteredCandidates}, after season (${params.targetSeason})=${params.seasonFilteredCandidates}`,
   );
   for (const warning of params.hardFilteringWarnings) {
     console.log(`Warning: ${warning}`);
@@ -220,12 +247,13 @@ function generateWithFallbackPlanner(params: {
   candidates: PlanningDish[];
   args: ReturnType<typeof parseGenerateArgs>;
   notes: string;
+  seed: string;
 }) {
   const baseEntries = buildWeeklyPlan({
     dishes: params.candidates,
     days: 3,
     variety: params.args.variety,
-    seed: `${params.args.weekStart}|${params.args.goal}|${params.args.variety}|${params.args.people}`,
+    seed: params.seed,
     notes: params.notes,
   });
   const pairedEntries = applyDayPairingToEntries(baseEntries);
@@ -238,6 +266,7 @@ async function generateWithLlm(params: {
   args: ReturnType<typeof parseGenerateArgs>;
   env: ReturnType<typeof loadEnv>;
   notes: string;
+  seed: string;
   hardRules: string[];
   softRules: string[];
   generatePreferences: GeneratePreferences;
@@ -256,7 +285,17 @@ async function generateWithLlm(params: {
     params.preferencesContext,
   );
 
-  const candidatePool = selectCandidatesForLlm(params.candidates);
+  const candidateSelection = selectCandidatesForLlm({
+    candidates: params.candidates,
+    max: MAX_LLM_CANDIDATES,
+    seed: params.seed,
+  });
+  if (candidateSelection.truncated) {
+    console.log(
+      `[generate] Candidate pool truncated for LLM context: ${candidateSelection.originalCount} -> ${MAX_LLM_CANDIDATES}`,
+    );
+  }
+  const candidatePool = candidateSelection.selected;
   const dayRows = buildDayRows(
     params.args.weekStart,
     GENERATE_DAYS,
@@ -454,20 +493,6 @@ async function parsePlanWithRetries(params: {
   );
 }
 
-function selectCandidatesForLlm(candidates: PlanningDish[]): PlanningDish[] {
-  const sorted = candidates
-    .slice()
-    .sort((left, right) => left.slug.localeCompare(right.slug));
-  if (sorted.length <= MAX_LLM_CANDIDATES) {
-    return sorted;
-  }
-
-  console.log(
-    `[generate] Candidate pool truncated for LLM context: ${sorted.length} -> ${MAX_LLM_CANDIDATES}`,
-  );
-  return sorted.slice(0, MAX_LLM_CANDIDATES);
-}
-
 function buildGenerateUserPrompt(params: {
   args: ReturnType<typeof parseGenerateArgs>;
   dayRows: Array<{ dayIndex: number; dateISO: string; dayName: string }>;
@@ -503,7 +528,7 @@ function buildGenerateUserPrompt(params: {
     "SOFT_RULES (optimize for these when possible)",
     ...(params.softRules.length > 0 ? params.softRules : ["(none)"]),
     "",
-    "CANDIDATE_DISHES (slug | name | mapped | macros)",
+    "CANDIDATE_DISHES (slug | name | mealTypes | mapped | macros)",
     ...candidateLines,
     "",
     "OUTPUT_INSTRUCTIONS",
@@ -511,6 +536,7 @@ function buildGenerateUserPrompt(params: {
     "- Use only slugs from CANDIDATE_DISHES",
     "- Include all dayIndex values from 0 to days-1 exactly once",
     "- Include all MEAL_TYPES keys in each day object",
+    "- For each slot, prioritize candidates that include that meal type in mealTypes; use other dishes only when necessary.",
     "- Use an empty array only when user preference explicitly requests free/no-plan meal slot",
   ].join("\n");
 }
@@ -557,7 +583,7 @@ function buildGenerateReviewUserPrompt(params: {
     "SOFT_RULES (optimize when possible)",
     ...(params.softRules.length > 0 ? params.softRules : ["(none)"]),
     "",
-    "CANDIDATE_DISHES (slug | name | mapped | macros)",
+    "CANDIDATE_DISHES (slug | name | mealTypes | mapped | macros)",
     ...candidateLines,
     "",
     "CURRENT_PLAN_JSON",
@@ -579,7 +605,7 @@ function buildCandidateLines(candidates: PlanningDish[]) {
     const macros = dish.totalMacros
       ? `${dish.totalMacros.calories}/${dish.totalMacros.protein}/${dish.totalMacros.carbs}/${dish.totalMacros.fat}`
       : "na/na/na/na";
-    return `${dish.slug} | ${dish.nameOriginal} | mapped=${dish.mapped ? "yes" : "no"} | cal/pro/carb/fat=${macros}`;
+    return `${dish.slug} | ${dish.nameOriginal} | mealTypes=${dish.mealTypes.join(",")} | mapped=${dish.mapped ? "yes" : "no"} | cal/pro/carb/fat=${macros}`;
   });
 }
 

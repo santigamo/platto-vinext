@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import type { PlanningDish } from "./generatePlanner";
+import { MEAL_TYPES } from "../../shared/dishMetadata";
+import type { PlanningDish } from "../../shared/generatePlanner";
 import {
   applyFreeSlots,
   buildReviewIssues,
   enforceDailyProteinShake,
   findProteinShakeCandidate,
-} from "./generateReview";
-import { generatedPlanSchema } from "./generateSchemas";
+} from "../../shared/generateReview";
+import { generatedPlanSchema } from "../../shared/generateSchemas";
 
 function makeDish(
   slug: string,
@@ -20,6 +21,7 @@ function makeDish(
     nameOriginal,
     mapped: true,
     ingredientSlugs,
+    mealTypes: [...MEAL_TYPES],
   };
 }
 
