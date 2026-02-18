@@ -5,19 +5,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { MealCard } from "@/components/meal-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getDayIndex } from "@/lib/date";
+import { getCurrentMealType, getDayIndex } from "@/lib/date";
 import { api } from "../../../convex/_generated/api";
-import { MEAL_TYPES, type MealType } from "../../../shared/dishMetadata";
-
-function getCurrentMealType(): MealType {
-  const hour = new Date().getHours();
-  if (hour < 10) return "desayuno";
-  if (hour < 12) return "almuerzo";
-  if (hour < 13) return "post_almuerzo";
-  if (hour < 16) return "comida";
-  if (hour < 19) return "merienda";
-  return "cena";
-}
+import { MEAL_TYPES } from "../../../shared/dishMetadata";
 
 export default function TodayPage() {
   const router = useRouter();
