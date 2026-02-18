@@ -795,7 +795,29 @@ Started: 2026-02-09
   - progress.txt
 - **Learnings for future iterations:**
   - Convex functions can only run a single paginated query per call; for small tables (≈452 dishes) `collect()` is fine for verification queries.
-  - For season labeling, prefer safe defaults (`any`) unless there's a strong seasonal signal; it's better to under-filter than to misclassify.
+  - For season labeling, prefer safe defaults (`any`) unless there’s a strong seasonal signal; it’s better to under-filter than to misclassify.
+---
+
+## [2026-02-18 12:59 CET] - [Dish mealTypes backfill]
+- Enriched `dishes.mealTypes` for all dishes (previously every dish was `MEAL_TYPES` “any-slot”), assigning specific slot subsets dish-by-dish based on conservative name/slug heuristics, and patching via `dishes:setMetadata` with controlled concurrency.
+- Verified via Convex MCP: `invalidMealTypes=0`, and distribution moved from 452×(6 slots) to mostly `comida,cena` plus snack/breakfast buckets.
+- Files changed:
+  - cli/backfillMealTypes.ts
+  - progress.txt
+- **Learnings for future iterations:**
+  - Word-boundary regex (`\\b`) misses Spanish plurals/stems; prefer `\\w*` stems or explicit `(...)?` plural handling when inferring metadata from OCR slugs.
+  - Keep the backfill tool idempotent and avoid overriding already-refined `mealTypes` unless `--force` is passed.
+---
+
+## [2026-02-18 13:09 CET] - [MealTypes correction pass]
+- Applied a correction pass to align `mealTypes` with explicit rules:
+  - `ensalada|gazpacho|salmorejo|ensaladilla|sushi` → always `comida|cena`
+  - `bocadillo|bikini|tostadas` → only `desayuno|almuerzo|merienda`
+  - `huevos estrellados|tortilla de jamón/queso/...` → `comida|cena`
+- Re-ran backfill in `--force` mode and verified via Convex MCP that there are **0** violations for these categories.
+- Files changed:
+  - cli/backfillMealTypes.ts
+  - progress.txt
 ---
 
 ## [2026-02-18 12:50 CET] - [Add Clerk Auth (Full Stack: Next.js + Convex)]

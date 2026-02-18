@@ -2,31 +2,37 @@ import { describe, expect, it } from "vitest";
 
 import { bootstrapDishSchema } from "./bootstrapSchemas";
 
-describe("bootstrapDishSchema", () => {
-  it("accepts valid payload", () => {
-    const payload = bootstrapDishSchema.parse({
-      ingredients: [
-        {
-          name: "carne picada de ternera",
-          quantity: 150,
-          unit: "g",
-          category: "carnes",
-        },
-      ],
-      totalMacros: {
-        calories: 320,
-        protein: 28,
-        carbs: 3,
-        fat: 22,
-      },
-    });
+const basePayload = {
+  ingredients: [
+    {
+      name: "carne picada de ternera",
+      quantity: 150,
+      unit: "g" as const,
+      category: "carnes" as const,
+    },
+  ],
+  totalMacros: {
+    calories: 320,
+    protein: 28,
+    carbs: 3,
+    fat: 22,
+  },
+  mealTypes: ["comida", "cena"] as const,
+  season: "invierno" as const,
+};
 
+describe("bootstrapDishSchema", () => {
+  it("accepts valid payload with mealTypes and season", () => {
+    const payload = bootstrapDishSchema.parse(basePayload);
     expect(payload.ingredients).toHaveLength(1);
+    expect(payload.mealTypes).toEqual(["comida", "cena"]);
+    expect(payload.season).toBe("invierno");
   });
 
   it("rejects unsupported unit and category", () => {
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "sal",
@@ -35,12 +41,6 @@ describe("bootstrapDishSchema", () => {
             category: "especias",
           },
         ],
-        totalMacros: {
-          calories: 0,
-          protein: 0,
-          carbs: 0,
-          fat: 0,
-        },
       }),
     ).toThrowError();
   });
@@ -48,6 +48,7 @@ describe("bootstrapDishSchema", () => {
   it("rejects mismatched unit for category", () => {
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "zanahoria",
@@ -56,18 +57,13 @@ describe("bootstrapDishSchema", () => {
             category: "verduras",
           },
         ],
-        totalMacros: {
-          calories: 0,
-          protein: 0,
-          carbs: 0,
-          fat: 0,
-        },
       }),
     ).toThrowError();
   });
 
   it("accepts bebidas in ml and huevos in unidad", () => {
     const payload = bootstrapDishSchema.parse({
+      ...basePayload,
       ingredients: [
         {
           name: "agua",
@@ -82,18 +78,13 @@ describe("bootstrapDishSchema", () => {
           category: "huevos",
         },
       ],
-      totalMacros: {
-        calories: 0,
-        protein: 0,
-        carbs: 0,
-        fat: 0,
-      },
     });
     expect(payload.ingredients).toHaveLength(2);
   });
 
   it("accepts lacteos in ml or g", () => {
     const payload = bootstrapDishSchema.parse({
+      ...basePayload,
       ingredients: [
         {
           name: "leche sin lactosa",
@@ -102,7 +93,7 @@ describe("bootstrapDishSchema", () => {
           category: "lacteos",
         },
         {
-          name: "kéfir",
+          name: "kefir",
           quantity: 200,
           unit: "ml",
           category: "lacteos",
@@ -114,12 +105,6 @@ describe("bootstrapDishSchema", () => {
           category: "lacteos",
         },
       ],
-      totalMacros: {
-        calories: 0,
-        protein: 0,
-        carbs: 0,
-        fat: 0,
-      },
     });
     expect(payload.ingredients).toHaveLength(3);
   });
@@ -127,6 +112,7 @@ describe("bootstrapDishSchema", () => {
   it("rejects ml outside bebidas/lacteos", () => {
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "aceite de oliva",
@@ -135,12 +121,31 @@ describe("bootstrapDishSchema", () => {
             category: "grasas",
           },
         ],
-        totalMacros: {
-          calories: 0,
-          protein: 0,
-          carbs: 0,
-          fat: 0,
-        },
+      }),
+    ).toThrowError();
+  });
+
+  it("rejects empty mealTypes", () => {
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ...basePayload,
+        mealTypes: [],
+      }),
+    ).toThrowError();
+  });
+
+  it("rejects invalid season and invalid mealType", () => {
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ...basePayload,
+        mealTypes: ["brunch"],
+      }),
+    ).toThrowError();
+
+    expect(() =>
+      bootstrapDishSchema.parse({
+        ...basePayload,
+        season: "primavera",
       }),
     ).toThrowError();
   });
@@ -148,6 +153,7 @@ describe("bootstrapDishSchema", () => {
   it("rejects unrealistic sushi portions (rice, nori, soy sauce)", () => {
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "arroz para sushi",
@@ -156,12 +162,12 @@ describe("bootstrapDishSchema", () => {
             category: "cereales",
           },
         ],
-        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       }),
     ).toThrow(/Rice quantity looks unrealistic/i);
 
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "alga nori",
@@ -170,12 +176,12 @@ describe("bootstrapDishSchema", () => {
             category: "otros",
           },
         ],
-        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       }),
     ).toThrow(/Nori quantity looks unrealistic/i);
 
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "salsa de soja",
@@ -184,7 +190,6 @@ describe("bootstrapDishSchema", () => {
             category: "condimentos",
           },
         ],
-        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       }),
     ).toThrow(/Soy sauce quantity looks unrealistic/i);
   });
@@ -192,6 +197,7 @@ describe("bootstrapDishSchema", () => {
   it("rejects unrealistic treat portions (chocolate, gelatin, protein powder)", () => {
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "chocolate negro",
@@ -200,12 +206,12 @@ describe("bootstrapDishSchema", () => {
             category: "otros",
           },
         ],
-        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       }),
     ).toThrow(/Chocolate quantity looks unrealistic/i);
 
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "gelatina neutra en polvo",
@@ -214,12 +220,12 @@ describe("bootstrapDishSchema", () => {
             category: "otros",
           },
         ],
-        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       }),
     ).toThrow(/Gelatin quantity looks unrealistic/i);
 
     expect(() =>
       bootstrapDishSchema.parse({
+        ...basePayload,
         ingredients: [
           {
             name: "proteina en polvo",
@@ -228,7 +234,6 @@ describe("bootstrapDishSchema", () => {
             category: "otros",
           },
         ],
-        totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
       }),
     ).toThrow(/Protein powder quantity looks unrealistic/i);
   });

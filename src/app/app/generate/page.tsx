@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { generatePlan, type GenerateResult } from "./actions";
+import { type GenerateResult, generatePlan } from "./actions";
 
 function getNextMonday(): string {
   const now = new Date();

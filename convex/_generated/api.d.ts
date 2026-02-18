@@ -15,6 +15,7 @@ import type * as dishIngredients from "../dishIngredients.js";
 import type * as dishes from "../dishes.js";
 import type * as imports from "../imports.js";
 import type * as ingredients from "../ingredients.js";
+import type * as lib_dishMetadata from "../lib/dishMetadata.js";
 import type * as lib_normalize from "../lib/normalize.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as rules from "../rules.js";
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   dishes: typeof dishes;
   imports: typeof imports;
   ingredients: typeof ingredients;
+  "lib/dishMetadata": typeof lib_dishMetadata;
   "lib/normalize": typeof lib_normalize;
   "lib/validators": typeof lib_validators;
   rules: typeof rules;

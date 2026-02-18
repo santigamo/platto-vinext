@@ -1,10 +1,9 @@
 "use client";
 
+import { SignInButton, UserButton } from "@clerk/nextjs";
+import { Authenticated, Unauthenticated, useQuery } from "convex/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useQuery } from "convex/react";
-import { Authenticated, Unauthenticated } from "convex/react";
-import { SignInButton, UserButton } from "@clerk/nextjs";
 import { api } from "../../../convex/_generated/api";
 
 const TABS = [
@@ -44,7 +43,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Authenticated>
           <Unauthenticated>
             <SignInButton mode="modal">
-              <button className="text-xs font-bold uppercase tracking-wider" type="button">
+              <button
+                className="text-xs font-bold uppercase tracking-wider"
+                type="button"
+              >
                 Sign in
               </button>
             </SignInButton>

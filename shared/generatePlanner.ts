@@ -1,5 +1,5 @@
-import { normalizeText } from "./normalize";
 import { MEAL_TYPES, type MealType } from "./dishMetadata";
+import { normalizeText } from "./normalize";
 
 export type PlanningDish = {
   _id: string;

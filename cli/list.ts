@@ -38,6 +38,8 @@ async function main() {
           const fullDish = (await convex.query(convexFunctions.dishes.getById, {
             dishId: dish._id,
           })) as {
+            mealTypes?: string[];
+            season?: "verano" | "invierno" | "any";
             totalMacros?: {
               calories: number;
               protein: number;
@@ -45,6 +47,12 @@ async function main() {
               fat: number;
             };
           } | null;
+          if (fullDish?.mealTypes && fullDish.mealTypes.length > 0) {
+            console.log(`    mealTypes: ${fullDish.mealTypes.join(", ")}`);
+          }
+          if (fullDish?.season) {
+            console.log(`    season: ${fullDish.season}`);
+          }
           if (fullDish?.totalMacros) {
             const m = fullDish.totalMacros;
             console.log(

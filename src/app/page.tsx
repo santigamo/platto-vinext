@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { InteractiveDemo } from "@/components/interactive-demo";
+import { LandingHeader } from "@/components/landing-auth";
 import { WaitlistForm } from "@/components/waitlist-form";
 
 export default function Home() {
   return (
     <main className="mx-auto max-w-2xl px-6">
+      <LandingHeader />
+
       {/* Hero */}
       <section className="py-16 sm:py-24 pb-16">
-        <p className="text-lg font-bold text-primary mb-8">platto</p>
         <h1 className="text-4xl sm:text-5xl font-bold leading-tight tracking-tight mb-6 text-balance">
           I stopped seeing my nutritionist. I didn't stop eating well.
         </h1>

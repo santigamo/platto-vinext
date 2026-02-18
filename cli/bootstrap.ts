@@ -149,7 +149,7 @@ async function bootstrapDishWithRetries(params: {
     );
     const userPrompt = [
       `Dish: ${params.dishName}`,
-      "Return ONLY JSON with ingredients and totalMacros.",
+      "Return ONLY JSON with ingredients, totalMacros, mealTypes, and season.",
       attempt > 1 ? `Validation error from previous attempt: ${lastError}` : "",
     ]
       .filter(Boolean)
@@ -247,6 +247,12 @@ async function persistDishBootstrap(
   await convex.mutation(convexFunctions.dishes.setTotalMacros, {
     dishId: dish._id,
     totalMacros: normalizedPayload.totalMacros,
+  });
+
+  await convex.mutation(convexFunctions.dishes.setMetadata, {
+    dishId: dish._id,
+    mealTypes: normalizedPayload.mealTypes,
+    season: normalizedPayload.season,
   });
 }
 

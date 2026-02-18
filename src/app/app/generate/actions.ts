@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { generateText } from "ai";
 import { ConvexHttpClient } from "convex/browser";
+import { loadPreferences } from "../../../../cli/utils/preferences";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { MEAL_TYPES } from "../../../../shared/dishMetadata";
@@ -30,8 +31,7 @@ import {
   generatedPlanSchema,
   validateGeneratedPlanShape,
 } from "../../../../shared/generateSchemas";
-import { normalizeText, toSlug } from "../../../../shared/normalize";
-import { loadPreferences } from "../../../../cli/utils/preferences";
+import { normalizeText } from "../../../../shared/normalize";
 
 const GENERATE_LLM_RETRIES = 2;
 const MAX_LLM_CANDIDATES = 180;
@@ -84,9 +84,7 @@ export type GenerateInput = {
   goal: string;
 };
 
-export type GenerateResult =
-  | { ok: true }
-  | { ok: false; reason: string };
+export type GenerateResult = { ok: true } | { ok: false; reason: string };
 
 export async function generatePlan(
   input: GenerateInput,
@@ -116,7 +114,10 @@ export async function generatePlan(
     })) as PlanningDish[];
 
     if (rawCandidates.length === 0) {
-      return { ok: false, reason: "No candidate dishes found. Run bootstrap first." };
+      return {
+        ok: false,
+        reason: "No candidate dishes found. Run bootstrap first.",
+      };
     }
 
     // Filter candidates
@@ -127,7 +128,10 @@ export async function generatePlan(
       targetSeason,
     );
     if (candidates.length === 0) {
-      return { ok: false, reason: `No dishes available for season "${targetSeason}".` };
+      return {
+        ok: false,
+        reason: `No dishes available for season "${targetSeason}".`,
+      };
     }
 
     const candidateSeed = `${input.weekStart}|${input.goal}|balanced|${input.people}`;
@@ -176,18 +180,16 @@ export async function generatePlan(
     assertGeneratedPlanSlugsExist(composedPlan, candidateSlugSet);
 
     // Review pass
-    const proteinShakeCandidate =
-      preferences.generate.requireProteinShakeDaily
-        ? findProteinShakeCandidate(candidatePool)
-        : null;
+    const proteinShakeCandidate = preferences.generate.requireProteinShakeDaily
+      ? findProteinShakeCandidate(candidatePool)
+      : null;
 
     let finalPlan = composedPlan;
     const reviewIssues = buildReviewIssues({
       plan: finalPlan,
       candidates: candidatePool,
       freeSlots: preferences.generate.freeSlots,
-      requireProteinShakeDaily:
-        preferences.generate.requireProteinShakeDaily,
+      requireProteinShakeDaily: preferences.generate.requireProteinShakeDaily,
       proteinShakeSlug: proteinShakeCandidate?.slug,
     });
 
@@ -203,8 +205,7 @@ export async function generatePlan(
         hardRules: hard,
         softRules: soft,
         freeSlots: preferences.generate.freeSlots,
-        requireProteinShakeDaily:
-          preferences.generate.requireProteinShakeDaily,
+        requireProteinShakeDaily: preferences.generate.requireProteinShakeDaily,
         proteinShakeSlug: proteinShakeCandidate?.slug,
         issues: reviewIssues,
         currentPlan: finalPlan,
@@ -237,9 +238,7 @@ export async function generatePlan(
     const pairedPlan = applyDayPairingToPlan(finalPlan);
 
     // Flatten to entries
-    const candidateBySlug = new Map(
-      candidatePool.map((c) => [c.slug, c]),
-    );
+    const candidateBySlug = new Map(candidatePool.map((c) => [c.slug, c]));
     const assignments = flattenGeneratedPlan(pairedPlan);
     if (assignments.length === 0) {
       return { ok: false, reason: "LLM produced an empty plan." };
@@ -278,8 +277,7 @@ export async function generatePlan(
 
     return { ok: true };
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : String(error);
     console.error("generatePlan failed:", message);
     return { ok: false, reason: message };
   }
@@ -296,7 +294,6 @@ async function parsePlanWithRetries(params: {
 }): Promise<{ plan: GeneratedPlan; reasoning?: string }> {
   const attempts = params.retries + 1;
   let lastError = "none";
-  let lastOutput = "";
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const { text: rawOutput, reasoningText } = await generateText({
@@ -318,7 +315,6 @@ async function parsePlanWithRetries(params: {
         },
       ],
     });
-    lastOutput = rawOutput;
 
     try {
       const parsedJson = parseJsonObject(rawOutput);

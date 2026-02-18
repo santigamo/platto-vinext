@@ -1,13 +1,7 @@
 import { z } from "zod";
+import { MEAL_TYPES, type MealType } from "../../shared/dishMetadata";
 
-export const MEAL_TYPES = [
-  "desayuno",
-  "almuerzo",
-  "post_almuerzo",
-  "comida",
-  "merienda",
-  "cena",
-] as const;
+export { MEAL_TYPES };
 
 export const mealTypeSchema = z.enum(MEAL_TYPES);
 
@@ -38,5 +32,5 @@ export const parsedDietSchema = z
   })
   .strict();
 
-export type MealType = z.infer<typeof mealTypeSchema>;
+export type { MealType };
 export type ParsedDiet = z.infer<typeof parsedDietSchema>;

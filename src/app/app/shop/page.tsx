@@ -80,9 +80,10 @@ export default function ShopPage() {
 
   const shoppingData = useMemo(() => {
     if (!dishes || !ingredientsByDish || !entries) return null;
+    if (!uniqueDishIds) return null;
 
     const dishMap = new Map(dishes.map((d) => [d._id, d]));
-    const dishIngredientRows = uniqueDishIds!.map((dishId) => ({
+    const dishIngredientRows = uniqueDishIds.map((dishId) => ({
       dishId,
       dishName: dishMap.get(dishId)?.nameOriginal ?? "?",
       ingredients: (ingredientsByDish[dishId] ?? []).map((item) => ({

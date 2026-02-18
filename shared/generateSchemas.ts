@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { toSlug } from "./normalize";
 import { MEAL_TYPES, type MealType } from "./dishMetadata";
+import { toSlug } from "./normalize";
 
 const generatedMealsSchema = z
   .object({

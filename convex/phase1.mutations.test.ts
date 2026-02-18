@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-
-import { upsert as upsertDish } from "./dishes";
+import { setMetadata, upsert as upsertDish } from "./dishes";
 import { upsert as upsertDishIngredient } from "./dishIngredients";
+import { MEAL_TYPES } from "./lib/dishMetadata";
 
 type AnyDoc = { _id: string; [key: string]: unknown };
 type EqRange = { eq: (field: string, value: unknown) => EqRange };
@@ -111,6 +111,7 @@ describe("Phase 1 mutations", () => {
     expect(first.created).toBe(true);
     expect(second.created).toBe(false);
     expect(fake.getTable("dishes")).toHaveLength(1);
+    expect(fake.getTable("dishes")[0]?.mealTypes).toEqual(MEAL_TYPES);
   });
 
   it("upserts dish-ingredient relations by composite key", async () => {
@@ -152,5 +153,45 @@ describe("Phase 1 mutations", () => {
     expect(second.created).toBe(false);
     expect(fake.getTable("dishIngredients")).toHaveLength(1);
     expect(fake.getTable("dishIngredients")[0]?.quantity).toBe(180);
+  });
+
+  it("normalizes dish metadata mealTypes deterministically", async () => {
+    const fake = createFakeCtx();
+    const upsertHandler = (
+      upsertDish as unknown as MutationWithHandler<
+        { nameOriginal: string; slug?: string },
+        { dishId: string }
+      >
+    )._handler;
+    const setMetadataHandler = (
+      setMetadata as unknown as MutationWithHandler<
+        {
+          dishId: string;
+          mealTypes: Array<
+            | "desayuno"
+            | "almuerzo"
+            | "post_almuerzo"
+            | "comida"
+            | "merienda"
+            | "cena"
+          >;
+          season?: "verano" | "invierno" | "any";
+        },
+        { dishId: string }
+      >
+    )._handler;
+
+    const created = await upsertHandler(fake.ctx, {
+      nameOriginal: "Merluza a la plancha",
+    });
+    await setMetadataHandler(fake.ctx, {
+      dishId: created.dishId,
+      mealTypes: ["cena", "desayuno", "cena"],
+      season: "invierno",
+    });
+
+    const saved = fake.getTable("dishes")[0];
+    expect(saved?.mealTypes).toEqual(["desayuno", "cena"]);
+    expect(saved?.season).toBe("invierno");
   });
 });

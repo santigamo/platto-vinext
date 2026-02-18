@@ -76,9 +76,19 @@ function UploadStep({ onSelectSample }: { onSelectSample: () => void }) {
 
   return (
     <div className="flex flex-col items-center justify-center gap-6 py-8">
-      <div
+      <button
+        type="button"
+        onClick={onSelectSample}
         onDragEnter={() => setDragging(true)}
         onDragLeave={() => setDragging(false)}
+        onDragOver={(e) => {
+          e.preventDefault();
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          onSelectSample();
+        }}
         className={`flex flex-col items-center justify-center w-full max-w-md border-2 border-dashed p-8 sm:p-12 transition-all cursor-pointer ${
           dragging
             ? "border-primary bg-primary/10"
@@ -103,7 +113,7 @@ function UploadStep({ onSelectSample }: { onSelectSample: () => void }) {
           Drop your old diet photo here
         </p>
         <p className="text-xs text-muted-foreground mt-1">PDF, JPG, PNG</p>
-      </div>
+      </button>
 
       <div className="w-full max-w-md">
         <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wider">
@@ -275,50 +285,52 @@ function ShoppingStep() {
               {!isCollapsed && (
                 <div className="space-y-1">
                   {items.map(({ item, qty }) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => toggle(item)}
-                    className={`flex items-center justify-between w-full px-3 py-2 text-left transition-all border ${
-                      checked.has(item)
-                        ? "border-primary/30 bg-primary/10"
-                        : "border-border hover:border-muted-foreground/30"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-4 h-4 border flex items-center justify-center shrink-0 ${
-                          checked.has(item)
-                            ? "border-primary bg-primary"
-                            : "border-muted-foreground/40"
-                        }`}
-                      >
-                        {checked.has(item) && (
-                          <svg
-                            aria-hidden="true"
-                            width="10"
-                            height="10"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="white"
-                            strokeWidth="3"
-                          >
-                            <polyline points="20 6 9 17 4 12" />
-                          </svg>
-                        )}
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => toggle(item)}
+                      className={`flex items-center justify-between w-full px-3 py-2 text-left transition-all border ${
+                        checked.has(item)
+                          ? "border-primary/30 bg-primary/10"
+                          : "border-border hover:border-muted-foreground/30"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-4 h-4 border flex items-center justify-center shrink-0 ${
+                            checked.has(item)
+                              ? "border-primary bg-primary"
+                              : "border-muted-foreground/40"
+                          }`}
+                        >
+                          {checked.has(item) && (
+                            <svg
+                              aria-hidden="true"
+                              width="10"
+                              height="10"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="white"
+                              strokeWidth="3"
+                            >
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                          )}
+                        </div>
+                        <span
+                          className={`text-sm ${
+                            checked.has(item)
+                              ? "text-muted-foreground line-through"
+                              : "text-foreground"
+                          }`}
+                        >
+                          {item}
+                        </span>
                       </div>
-                      <span
-                        className={`text-sm ${
-                          checked.has(item)
-                            ? "text-muted-foreground line-through"
-                            : "text-foreground"
-                        }`}
-                      >
-                        {item}
+                      <span className="text-xs text-muted-foreground">
+                        {qty}
                       </span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">{qty}</span>
-                  </button>
+                    </button>
                   ))}
                 </div>
               )}
@@ -370,9 +382,7 @@ export function InteractiveDemo() {
         <span className="text-sm font-medium text-foreground tracking-tight">
           platto
         </span>
-        <span className="text-xs text-muted-foreground">
-          Week 7 — Feb 2026
-        </span>
+        <span className="text-xs text-muted-foreground">Week 7 — Feb 2026</span>
       </div>
 
       {/* Step indicator */}

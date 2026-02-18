@@ -4,7 +4,18 @@ export const alt = "Platto — Turn old diet plans into fresh weekly meals";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const BAR_WIDTHS = [0.7, 0.45, 0.85, 0.55, 0.4, 0.75, 0.6, 0.5, 0.8, 0.35];
+const BAR_SEGMENTS = [
+  { id: "a", w: 0.7, tone: 0 },
+  { id: "b", w: 0.45, tone: 1 },
+  { id: "c", w: 0.85, tone: 2 },
+  { id: "d", w: 0.55, tone: 0 },
+  { id: "e", w: 0.4, tone: 1 },
+  { id: "f", w: 0.75, tone: 2 },
+  { id: "g", w: 0.6, tone: 0 },
+  { id: "h", w: 0.5, tone: 1 },
+  { id: "i", w: 0.8, tone: 2 },
+  { id: "j", w: 0.35, tone: 0 },
+] as const;
 
 export default function OGImage() {
   return new ImageResponse(
@@ -109,16 +120,16 @@ export default function OGImage() {
           gap: 14,
         }}
       >
-        {BAR_WIDTHS.map((w, i) => (
+        {BAR_SEGMENTS.map((bar) => (
           <div
-            key={i}
+            key={bar.id}
             style={{
               height: 12,
-              width: `${w * 100}%`,
+              width: `${bar.w * 100}%`,
               background:
-                i % 3 === 0
+                bar.tone === 0
                   ? "rgba(255,255,255,0.9)"
-                  : i % 3 === 1
+                  : bar.tone === 1
                     ? "rgba(255,255,255,0.5)"
                     : "rgba(255,255,255,0.25)",
               borderRadius: 2,

@@ -14,21 +14,21 @@ export function WaitlistForm() {
 
   if (status === "joined") {
     return (
-      <div role="status">
+      <output aria-live="polite" className="block">
         <p className="text-sm text-muted-foreground">
           You're in. I'll keep you posted.
         </p>
-      </div>
+      </output>
     );
   }
 
   if (status === "already") {
     return (
-      <div role="status">
+      <output aria-live="polite" className="block">
         <p className="text-sm text-muted-foreground">
           You're already on the list.
         </p>
-      </div>
+      </output>
     );
   }
 
@@ -60,11 +60,11 @@ export function WaitlistForm() {
         {status === "submitting" ? "Joining\u2026" : "Join"}
       </Button>
       {status === "error" && (
-        <div role="status">
+        <output aria-live="polite" className="block">
           <p className="text-sm text-destructive">
             Something went wrong. Please try again.
           </p>
-        </div>
+        </output>
       )}
     </form>
   );

@@ -32,6 +32,11 @@ export const convexFunctions = {
         }>;
       }
     >("admin:normalizeIngredientUnits"),
+    backfillDishMetadataDefaults: makeFunctionReference<
+      "mutation",
+      { dryRun?: boolean },
+      { dryRun: boolean; scanned: number; patched: number }
+    >("admin:backfillDishMetadataDefaults"),
   },
   imports: {
     getByImportKey: makeFunctionReference<
@@ -98,6 +103,15 @@ export const convexFunctions = {
         slug: string;
         mapped: boolean;
         ingredientSlugs: string[];
+        mealTypes: Array<
+          | "desayuno"
+          | "almuerzo"
+          | "post_almuerzo"
+          | "comida"
+          | "merienda"
+          | "cena"
+        >;
+        season?: "verano" | "invierno" | "any";
         totalMacros?: {
           calories: number;
           protein: number;
@@ -138,6 +152,22 @@ export const convexFunctions = {
       },
       { dishId: string }
     >("dishes:setTotalMacros"),
+    setMetadata: makeFunctionReference<
+      "mutation",
+      {
+        dishId: string;
+        mealTypes: Array<
+          | "desayuno"
+          | "almuerzo"
+          | "post_almuerzo"
+          | "comida"
+          | "merienda"
+          | "cena"
+        >;
+        season?: "verano" | "invierno" | "any";
+      },
+      { dishId: string }
+    >("dishes:setMetadata"),
   },
   ingredients: {
     getBySlug: makeFunctionReference<

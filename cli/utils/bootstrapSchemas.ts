@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DISH_SEASONS, MEAL_TYPES } from "../../shared/dishMetadata";
 import { normalizeText } from "../../shared/normalize";
 
 export const BOOTSTRAP_UNITS = ["g", "ml", "unidad"] as const;
@@ -149,6 +150,8 @@ export const bootstrapDishSchema = z
         fat: z.number().nonnegative(),
       })
       .strict(),
+    mealTypes: z.array(z.enum(MEAL_TYPES)).min(1),
+    season: z.enum(DISH_SEASONS),
   })
   .strict();
 

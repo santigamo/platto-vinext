@@ -30,10 +30,7 @@ export default function PlanPage() {
     return [...new Set(entries.map((e) => e.dishId))];
   }, [entries]);
 
-  const dishes = useQuery(
-    api.dishes.getByIds,
-    dishIds ? { dishIds } : "skip",
-  );
+  const dishes = useQuery(api.dishes.getByIds, dishIds ? { dishIds } : "skip");
 
   const todayIndex = activePlan
     ? getDayIndex(activePlan.startDateISO)
@@ -104,9 +101,7 @@ export default function PlanPage() {
       {/* Meal cards */}
       <div className="space-y-3">
         {MEAL_TYPES.map((mealType) => {
-          const mealEntries = dayEntries.filter(
-            (e) => e.mealType === mealType,
-          );
+          const mealEntries = dayEntries.filter((e) => e.mealType === mealType);
           if (mealEntries.length === 0) return null;
           return (
             <MealCard

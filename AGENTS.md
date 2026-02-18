@@ -32,10 +32,12 @@
 
 - Persist macros at dish level and use `ingredients:upsert` + `dishIngredients:upsert` to avoid duplicate ingredients or duplicate dish-ingredient links.
 - Enforce a closed category/unit vocabulary in bootstrap schema so shopping aggregation stays consistent (`g|ml|unidad`).
+- Bootstrap must also persist dish metadata (`mealTypes`, `season`) via `dishes:setMetadata`; if unsure, use explicit safe defaults (`mealTypes=MEAL_TYPES`, `season=any`).
 
 ### Generate
 
 - Classify rules into hard/soft and apply hard-rule filtering before dish selection.
+- Candidate dish selection should use dish metadata: fail fast if any dish lacks valid `mealTypes`, infer season from `--week-start`, and use deterministic shuffle+slice (never alphabetical truncation) before LLM context limiting.
 - Validate generated plans before persistence: enforce day-index coverage for requested days and meal-key completeness; in algorithmic fallback this implies `days * 6` entries, while LLM mode may intentionally leave specific meal arrays empty (free slots).
 - `generate` keeps deterministic parsing from fenced YAML only (`## Generate`, with backward compatibility for `## Generate (No-LLM)`), and uses free-form `Global` + `Generate` text only as bounded LLM context.
 - For quality-sensitive plans, use a two-pass LLM flow (compose + review) and then apply deterministic post-enforcement for strict prefs like `freeSlots` and `requireProteinShakeDaily`.

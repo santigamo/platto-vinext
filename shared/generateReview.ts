@@ -1,7 +1,7 @@
-import { normalizeText, toSlug } from "./normalize";
+import { MEAL_TYPES, type MealType } from "./dishMetadata";
 import type { PlanningDish } from "./generatePlanner";
 import type { GeneratedPlan } from "./generateSchemas";
-import { MEAL_TYPES, type MealType } from "./dishMetadata";
+import { normalizeText, toSlug } from "./normalize";
 
 const DESSERT_HINTS = [
   "fruta",

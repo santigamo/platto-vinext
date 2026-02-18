@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { ClerkProvider } from "@clerk/nextjs";
+import type { Metadata } from "next";
 import { Geist_Mono, JetBrains_Mono } from "next/font/google";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
 import "./globals.css";
@@ -43,7 +43,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={jetbrainsMono.variable}>
       <body className={`${geistMono.variable} antialiased`}>
-        <ClerkProvider>
+        <ClerkProvider signInFallbackRedirectUrl="/app">
           <ConvexClientProvider>{children}</ConvexClientProvider>
         </ClerkProvider>
         <Analytics />

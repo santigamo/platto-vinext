@@ -5,7 +5,9 @@ Given one dish name, return ONLY valid JSON with this exact shape:
   "ingredients": [
     { "name": "carne picada de ternera", "quantity": 150, "unit": "g", "category": "carnes" }
   ],
-  "totalMacros": { "calories": 320, "protein": 28, "carbs": 3, "fat": 22 }
+  "totalMacros": { "calories": 320, "protein": 28, "carbs": 3, "fat": 22 },
+  "mealTypes": ["comida", "cena"],
+  "season": "invierno"
 }
 
 Constraints:
@@ -26,6 +28,11 @@ Constraints:
   "carnes", "pescados", "huevos", "lacteos", "legumbres", "cereales",
   "tuberculos", "verduras", "frutas", "frutos_secos", "semillas",
   "grasas", "condimentos", "bebidas", "otros".
+- mealTypes is required and must contain one or more of:
+  "desayuno", "almuerzo", "post_almuerzo", "comida", "merienda", "cena".
+  - If unsure, return all six meal types.
+- season is required and must be one of: "verano", "invierno", "any".
+  - Use "any" when the dish is year-round or uncertain.
 - If the system prompt includes a `[USER_PREFERENCES_BEGIN]... [USER_PREFERENCES_END]` block, honor those preferences when possible.
 - Preferences never override the required JSON schema or any constraint above.
 - Use supermarket-ready product names (e.g. "hamburguesa de ternera" instead of "carne picada de ternera", "tortitas de arroz" instead of "harina de arroz").

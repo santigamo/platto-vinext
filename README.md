@@ -13,7 +13,7 @@ Foto de dieta
 1. ingest     ->  OCR + LLM  ->  platos y reglas en DB
     |
     v
-2. bootstrap  ->  LLM  ->  ingredientes y macros por plato
+2. bootstrap  ->  LLM  ->  ingredientes + macros + metadata (mealTypes/season)
     |
     v
 3. generate   ->  filtro + LLM  ->  plan semanal activo
@@ -163,6 +163,9 @@ pnpm cli:bootstrap --dish "Hamburguesas de ternera"
 Notas:
 - Reglas de unidad (estrictas) en bootstrap: `bebidas -> ml`, `huevos -> unidad`, `lacteos -> g|ml` y el resto `-> g`. La consistencia final se hace por ingrediente via `canonicalUnit` (si un ingrediente ya existe, bootstrap debe respetar esa unidad).
 - Bootstrap asume cantidades por 1 persona y 1 racion. Si el LLM propone porciones absurdas (p. ej. sushi con demasiado arroz/nori/soja), el schema lo rechaza para evitar listas de compra infladas; reintenta con el error como feedback y corrige.
+- Bootstrap tambien guarda metadata del plato:
+  - `mealTypes` (obligatorio, uno o mas de: `desayuno|almuerzo|post_almuerzo|comida|merienda|cena`)
+  - `season` (`verano|invierno|any`)
 
 | Flag | Descripcion |
 |------|-------------|
@@ -200,6 +203,14 @@ El modo LLM usa reasoning nativo del modelo (`reasoningEffort: low`) para mejora
 `cli:generate` en modo LLM usa 2 pasadas:
 - composicion inicial del plan.
 - revision guiada por issues detectados (slots libres, batido diario, repeticion de kefir, etc.) antes de guardar.
+
+`cli:generate` usa metadata de platos para mejorar relevancia:
+- Filtra por temporada inferida desde `--week-start`:
+  - `invierno`: noviembre-marzo
+  - `verano`: mayo-septiembre
+  - abril/octubre: transicion (sin filtro)
+- El pool para LLM se recorta con shuffle deterministico (seed=`weekStart|goal|variety|people`) para evitar sesgo alfabetico.
+- En modo `--no-llm`, cada slot elige solo platos cuyo `mealTypes` contiene ese slot; si no hay candidatos, falla con remediation clara.
 
 ### 4. Generar lista de compra
 
@@ -245,8 +256,9 @@ pnpm cli:list stats
 pnpm convex:dev     # Convex en modo desarrollo
 pnpm typecheck      # Verificar tipos
 pnpm lint           # Biome
-pnpm test           # Vitest (41 tests)
+pnpm test           # Vitest (85 tests)
 pnpm convex run admin:wipeAll   # Reset completo de la DB
+pnpm convex run admin:backfillDishMetadataDefaults '{"dryRun":false}' # Backfill mealTypes por defecto
 ```
 
 ## Estructura del proyecto

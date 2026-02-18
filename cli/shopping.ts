@@ -1,12 +1,11 @@
 import { spawn } from "node:child_process";
-
-import { convexFunctions, createConvexClient } from "./utils/convex";
-import { loadEnv, requireEnv } from "./utils/env";
-import { parseShoppingArgs } from "./utils/io";
 import {
   buildShoppingAggregation,
   formatShoppingListText,
 } from "../shared/shoppingAggregator";
+import { convexFunctions, createConvexClient } from "./utils/convex";
+import { loadEnv, requireEnv } from "./utils/env";
+import { parseShoppingArgs } from "./utils/io";
 
 async function main() {
   const args = parseShoppingArgs(

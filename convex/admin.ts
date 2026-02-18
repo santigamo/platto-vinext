@@ -1,7 +1,12 @@
 import { v } from "convex/values";
-
 import { convertQuantity, type Unit } from "../shared/units";
 import { mutation } from "./_generated/server";
+import {
+  dishSeasonValidator,
+  MEAL_TYPES,
+  mealTypesValidator,
+  normalizeMealTypes,
+} from "./lib/dishMetadata";
 
 const TABLES = [
   "dietPlanEntries",
@@ -149,5 +154,94 @@ export const normalizeIngredientUnits = mutation({
       conflictsCount: conflicts.length,
       conflicts,
     };
+  },
+});
+
+export const backfillDishMetadataDefaults = mutation({
+  args: {
+    dryRun: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const dryRun = args.dryRun ?? true;
+    const dishes = await ctx.db.query("dishes").collect();
+    const mealTypeSet = new Set<string>(MEAL_TYPES);
+
+    let patched = 0;
+    for (const dish of dishes) {
+      const rawMealTypes = (dish as { mealTypes?: unknown }).mealTypes;
+      const normalizedMealTypes = Array.isArray(rawMealTypes)
+        ? normalizeMealTypes(
+            rawMealTypes.filter(
+              (value): value is (typeof MEAL_TYPES)[number] =>
+                typeof value === "string" && mealTypeSet.has(value),
+            ),
+          )
+        : [];
+      if (normalizedMealTypes.length > 0) {
+        continue;
+      }
+
+      patched += 1;
+      if (!dryRun) {
+        await ctx.db.patch(dish._id, {
+          mealTypes: [...MEAL_TYPES],
+        });
+      }
+    }
+
+    return {
+      dryRun,
+      scanned: dishes.length,
+      patched,
+    };
+  },
+});
+
+export const bulkSetDishSeasons = mutation({
+  args: {
+    updates: v.array(
+      v.object({
+        dishId: v.id("dishes"),
+        season: dishSeasonValidator,
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    let patched = 0;
+    for (const update of args.updates) {
+      await ctx.db.patch(update.dishId, { season: update.season });
+      patched += 1;
+    }
+    return { patched };
+  },
+});
+
+export const bulkSetDishMetadata = mutation({
+  args: {
+    updates: v.array(
+      v.object({
+        dishId: v.id("dishes"),
+        mealTypes: mealTypesValidator,
+        season: v.optional(dishSeasonValidator),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    let patched = 0;
+
+    for (const update of args.updates) {
+      const normalizedMealTypes = normalizeMealTypes(update.mealTypes);
+      if (normalizedMealTypes.length === 0) {
+        throw new Error("bulkSetDishMetadata: mealTypes must be non-empty");
+      }
+
+      await ctx.db.patch(update.dishId, {
+        mealTypes: normalizedMealTypes,
+        ...(update.season ? { season: update.season } : {}),
+      });
+      patched += 1;
+    }
+
+    return { patched };
   },
 });

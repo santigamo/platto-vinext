@@ -40,10 +40,7 @@ export default function TodayPage() {
     return [...new Set(entries.map((e) => e.dishId))];
   }, [entries]);
 
-  const dishes = useQuery(
-    api.dishes.getByIds,
-    dishIds ? { dishIds } : "skip",
-  );
+  const dishes = useQuery(api.dishes.getByIds, dishIds ? { dishIds } : "skip");
 
   const dayIndex = activePlan
     ? getDayIndex(activePlan.startDateISO)
@@ -59,11 +56,20 @@ export default function TodayPage() {
     }
   }, [activePlan, dayIndex, router]);
 
-  if (activePlan === undefined || entries === undefined || dishes === undefined) {
+  if (
+    activePlan === undefined ||
+    entries === undefined ||
+    dishes === undefined
+  ) {
     return <LoadingSkeleton />;
   }
 
-  if (activePlan === null || dayIndex === undefined || dayIndex < 0 || dayIndex > 5) {
+  if (
+    activePlan === null ||
+    dayIndex === undefined ||
+    dayIndex < 0 ||
+    dayIndex > 5
+  ) {
     return null;
   }
 
