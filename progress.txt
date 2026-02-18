@@ -820,6 +820,19 @@ Started: 2026-02-09
   - progress.txt
 ---
 
+## [2026-02-18 13:29 CET] - [Dish metadata tweaks]
+- Season tweak: stopped treating plain `ensalada` as strictly summer by backfilling 42 salad dishes from `verano` → `any` (gazpacho/salmorejo/ensaladilla stay `verano`).
+- MealTypes tweaks:
+  - `lentejas*` → always `comida|cena`
+  - `hummus` with `palitos/zanahoria/nachos` → treated as side for `comida|cena`
+- Verified via Convex MCP that `lentejas*` and `hummus ... palitos` have `mealTypes=comida,cena`, and all 42 salads are now `season=any`.
+- Files changed:
+  - cli/backfillMealTypes.ts
+  - progress.txt
+- **Learnings for future iterations:**
+  - Don’t encode cultural seasonality too aggressively: “salad” is often year-round; keep `season=any` unless there’s a strong signal (e.g. gazpacho family).
+---
+
 ## [2026-02-18 12:50 CET] - [Add Clerk Auth (Full Stack: Next.js + Convex)]
 - Integrated Clerk authentication across Next.js frontend and Convex backend.
 - Created `src/middleware.ts` with `clerkMiddleware()` and standard matcher (skip static files, always run for API/trpc).

@@ -24,7 +24,9 @@ function AppLink() {
 export function LandingHeader() {
   return (
     <div className="flex items-center justify-between py-4">
-      <span className="text-sm font-bold text-primary">platto</span>
+      <span className="text-lg font-bold uppercase tracking-widest text-primary">
+        platto
+      </span>
       <div className="flex items-center gap-4">
         <Authenticated>
           <AppLink />

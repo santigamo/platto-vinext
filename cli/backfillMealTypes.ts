@@ -80,6 +80,11 @@ function normalizeMealTypes(mealTypes: MealType[]): MealType[] {
 function inferMealTypesFromText(rawText: string): MealType[] {
   const text = normalizeText(rawText);
 
+  // Hard override: lentils are always a main dish (user: "lentejas siempre comida o cena")
+  if (/\blentejas?\b/.test(text)) {
+    return ["comida", "cena"];
+  }
+
   // 1) Always lunch/dinner for cold/salad dishes (user decision #1)
   const isAlwaysComidaOCena =
     /\b(ensalada|ensaladilla|gazpacho|salmorejo|sushi)\b/.test(text);
@@ -138,6 +143,13 @@ function inferMealTypesFromText(rawText: string): MealType[] {
     );
   if (isSnackDessert) {
     return ["almuerzo", "post_almuerzo", "merienda"];
+  }
+
+  // Hummus with palitos is typically a side for a main dish (user request #2)
+  const isHummusSide =
+    /\bhummus\b/.test(text) && /\b(palitos|zanahoria|nachos)\b/.test(text);
+  if (isHummusSide) {
+    return ["comida", "cena"];
   }
 
   const isSnackSavory = /\b(hummus)\b/.test(text);
