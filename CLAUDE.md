@@ -81,3 +81,10 @@
 - Shopping page persists checked items in `localStorage` keyed by `planId`.
 - Generate page uses a Next.js server action that calls Vercel AI SDK `generateText` directly; reuses all shared generate utilities.
 - Server actions can import Node.js CLI utilities (e.g. `cli/utils/preferences.ts`) since they run server-side.
+
+### Auth
+
+- Clerk provides UI auth: `ClerkProvider` wraps everything in root layout, `ConvexProviderWithClerk` + `useAuth` forwards tokens to Convex.
+- Convex validates tokens via `convex/auth.config.ts` using `CLERK_JWT_ISSUER_DOMAIN` env var (set in Convex dashboard, not `.env.local`).
+- Use Convex's `<Authenticated>`/`<Unauthenticated>` (not Clerk's `<SignedIn>`/`<SignedOut>`) to confirm backend token validation.
+- `src/middleware.ts` runs `clerkMiddleware()` on all non-static routes; all routes are public by default (protection is opt-in).

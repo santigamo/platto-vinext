@@ -786,3 +786,37 @@ Started: 2026-02-09
   - When Convex uses branded `Id<T>` types, cast `string` to `Id<T>` when interfacing with shared code that stores IDs as plain strings.
   - For terminal-aesthetic loading UX without real streaming, simulated step progression with `setInterval` provides adequate user feedback.
 ---
+
+## [2026-02-18 12:40 CET] - [Dish season backfill]
+- Backfilled `dishes.season` for all existing dishes using Convex MCP + `admin:bulkSetDishSeasons` (batching dish-by-dish), so every dish now has an explicit `verano|invierno|any`.
+- Updated the design plan to include the operational “real” backfill workflow and conservative season guidelines.
+- Files changed:
+  - docs/plans/2026-02-18-dish-metadata-design.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - Convex functions can only run a single paginated query per call; for small tables (≈452 dishes) `collect()` is fine for verification queries.
+  - For season labeling, prefer safe defaults (`any`) unless there's a strong seasonal signal; it's better to under-filter than to misclassify.
+---
+
+## [2026-02-18 12:50 CET] - [Add Clerk Auth (Full Stack: Next.js + Convex)]
+- Integrated Clerk authentication across Next.js frontend and Convex backend.
+- Created `src/middleware.ts` with `clerkMiddleware()` and standard matcher (skip static files, always run for API/trpc).
+- Created `convex/auth.config.ts` with Clerk JWT provider using `CLERK_JWT_ISSUER_DOMAIN` env var.
+- Updated `ConvexClientProvider` to use `ConvexProviderWithClerk` + `useAuth` from `@clerk/nextjs`.
+- Wrapped root layout in `ClerkProvider` (outermost, before `ConvexClientProvider`).
+- Added `UserButton`/`SignInButton` to app shell header using Convex's `<Authenticated>`/`<Unauthenticated>`.
+- Updated `.env.example` with Clerk env var placeholders.
+- Files changed:
+  - src/middleware.ts (new)
+  - convex/auth.config.ts (new)
+  - src/components/convex-client-provider.tsx
+  - src/app/layout.tsx
+  - src/app/app/layout.tsx
+  - .env.example
+  - CLAUDE.md
+  - progress.txt
+- **Learnings for future iterations:**
+  - Use Convex's `<Authenticated>`/`<Unauthenticated>` (not Clerk's `<SignedIn>`/`<SignedOut>`) to confirm backend token validation.
+  - `CLERK_JWT_ISSUER_DOMAIN` goes in Convex dashboard env vars (not `.env.local`); `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` go in `.env.local`.
+  - `clerkMiddleware()` makes all routes public by default; protection is opt-in per route.
+---

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuery } from "convex/react";
+import { Authenticated, Unauthenticated } from "convex/react";
+import { SignInButton, UserButton } from "@clerk/nextjs";
 import { api } from "../../../convex/_generated/api";
 
 const TABS = [
@@ -33,9 +35,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <span className="text-sm font-bold uppercase tracking-wider">
           platto
         </span>
-        <span className="text-xs text-muted-foreground">
-          {getWeekLabel(activePlan?.startDateISO)}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-xs text-muted-foreground">
+            {getWeekLabel(activePlan?.startDateISO)}
+          </span>
+          <Authenticated>
+            <UserButton />
+          </Authenticated>
+          <Unauthenticated>
+            <SignInButton mode="modal">
+              <button className="text-xs font-bold uppercase tracking-wider" type="button">
+                Sign in
+              </button>
+            </SignInButton>
+          </Unauthenticated>
+        </div>
       </header>
 
       <main className="flex-1 overflow-y-auto px-4 py-4">{children}</main>
