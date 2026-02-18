@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Input } from "@/components/ui/input";
 import { type GenerateResult, generatePlan } from "./actions";
 
 function getNextMonday(): string {
@@ -34,7 +35,6 @@ export default function GeneratePage() {
     setError(null);
     setCurrentStep(0);
 
-    // Simulate step progression while the action runs
     const stepInterval = setInterval(() => {
       setCurrentStep((prev) => {
         if (prev < STEPS.length - 1) return prev + 1;
@@ -68,7 +68,7 @@ export default function GeneratePage() {
 
   if (isPending) {
     return (
-      <div>
+      <div className="mx-auto max-w-md">
         <h1 className="mb-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
           Generando...
         </h1>
@@ -87,11 +87,11 @@ export default function GeneratePage() {
                       : "text-muted-foreground/40"
                 }`}
               >
-                <span className="w-4 text-center">
-                  {isDone ? "\u2713" : isCurrent ? "\u00B7" : " "}
+                <span className="w-8 text-right text-xs">
+                  {isDone ? "[ok]" : isCurrent ? "[..]" : "[ ]"}
                 </span>
                 <span className={isCurrent ? "animate-pulse" : ""}>
-                  {step}
+                  $ {step}
                   {isCurrent ? "..." : ""}
                 </span>
               </div>
@@ -103,7 +103,7 @@ export default function GeneratePage() {
   }
 
   return (
-    <div>
+    <div className="mx-auto max-w-md">
       <h1 className="mb-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
         Nuevo plan
       </h1>
@@ -116,12 +116,11 @@ export default function GeneratePage() {
           >
             Semana
           </label>
-          <input
+          <Input
             id="weekStart"
             type="date"
             value={weekStart}
             onChange={(e) => setWeekStart(e.target.value)}
-            className="w-full border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -132,14 +131,13 @@ export default function GeneratePage() {
           >
             Personas
           </label>
-          <input
+          <Input
             id="people"
             type="number"
             min={1}
             max={10}
             value={people}
             onChange={(e) => setPeople(Number(e.target.value))}
-            className="w-full border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
           />
         </div>
 
@@ -154,7 +152,7 @@ export default function GeneratePage() {
             id="goal"
             value={goal}
             onChange={(e) => setGoal(e.target.value)}
-            className="w-full border border-border bg-background px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="h-10 w-full border border-input bg-transparent px-2.5 py-1 text-xs transition-colors focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50 outline-none"
           >
             <option value="mantener">Mantener</option>
             <option value="definir">Definir</option>

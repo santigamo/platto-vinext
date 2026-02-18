@@ -1,8 +1,11 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "../../../../convex/_generated/api";
 import {
   buildShoppingAggregation,
@@ -109,15 +112,11 @@ export default function ShopPage() {
 
   if (activePlan === null) {
     return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <p className="text-sm text-muted-foreground">No hay plan activo</p>
-        <Link
-          href="/app/generate"
-          className="bg-primary px-4 py-2 text-xs font-bold uppercase tracking-wider text-primary-foreground"
-        >
-          Generar plan
-        </Link>
-      </div>
+      <EmptyState
+        message="No hay plan activo"
+        actionLabel="Generar plan"
+        actionHref="/app/generate"
+      />
     );
   }
 
@@ -139,75 +138,61 @@ export default function ShopPage() {
     else categories.set(item.category, [item]);
   }
 
+  const barWidth = total > 0 ? Math.round((checkedCount / total) * 20) : 0;
+  const bar = `[${"=".repeat(barWidth)}${" ".repeat(20 - barWidth)}]`;
+
   return (
     <div>
       {/* Progress bar */}
-      <div className="mb-4">
-        <div className="mb-1 flex items-center justify-between">
-          <div className="h-2 flex-1 bg-muted">
-            <div
-              className="h-full bg-primary transition-all"
-              style={{
-                width: total > 0 ? `${(checkedCount / total) * 100}%` : "0%",
-              }}
-            />
-          </div>
-          <span className="ml-3 text-xs tabular-nums text-muted-foreground">
-            {checkedCount}/{total}
-          </span>
-        </div>
+      <div className="mb-4 flex items-center gap-3">
+        <span className="font-mono text-xs text-muted-foreground">{bar}</span>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {checkedCount}/{total}
+        </span>
       </div>
 
       {/* Category groups */}
-      <div className="space-y-4">
-        {[...categories.entries()].map(([category, catItems]) => {
-          const catChecked = catItems.filter((item) =>
-            checked.has(item.ingredientSlug),
-          ).length;
-          return (
-            <div key={category}>
-              <div className="mb-1 flex items-center justify-between">
-                <h2 className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  {category}
-                </h2>
-                <span className="text-[10px] tabular-nums text-muted-foreground">
-                  {catChecked}/{catItems.length}
-                </span>
-              </div>
-              <div className="space-y-0.5">
-                {catItems.map((item) => {
-                  const isChecked = checked.has(item.ingredientSlug);
-                  return (
-                    <button
-                      key={item.ingredientSlug}
-                      type="button"
-                      onClick={() => toggle(item.ingredientSlug)}
-                      className="flex w-full items-center gap-3 px-1 py-1.5 text-left"
-                    >
-                      <span
-                        className={`inline-flex h-4 w-4 shrink-0 items-center justify-center border border-border text-[10px] ${
-                          isChecked ? "bg-primary text-primary-foreground" : ""
-                        }`}
-                      >
-                        {isChecked ? "\u2713" : ""}
-                      </span>
-                      <span
-                        className={`flex-1 text-sm ${isChecked ? "text-muted-foreground line-through" : ""}`}
-                      >
-                        {item.ingredientName}
-                      </span>
-                      <span
-                        className={`text-xs tabular-nums ${isChecked ? "text-muted-foreground line-through" : "text-muted-foreground"}`}
-                      >
-                        {trimNumber(item.quantity)} {item.unit}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+      <div className="space-y-4 md:grid md:grid-cols-2 md:gap-x-8 md:space-y-0">
+        {[...categories.entries()].map(([category, catItems]) => (
+          <div key={category} className="mb-4 md:mb-0">
+            <div className="mb-2 flex items-center gap-2">
+              <Separator className="flex-1" />
+              <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                {category}
+              </span>
+              <Separator className="flex-1" />
             </div>
-          );
-        })}
+            <div className="space-y-0.5">
+              {catItems.map((item) => {
+                const isChecked = checked.has(item.ingredientSlug);
+                return (
+                  <button
+                    key={item.ingredientSlug}
+                    type="button"
+                    onClick={() => toggle(item.ingredientSlug)}
+                    className="flex w-full items-center gap-3 px-1 py-1.5 text-left"
+                  >
+                    <Checkbox
+                      checked={isChecked}
+                      tabIndex={-1}
+                      className="pointer-events-none"
+                    />
+                    <span
+                      className={`flex-1 text-sm ${isChecked ? "text-muted-foreground line-through" : ""}`}
+                    >
+                      {item.ingredientName}
+                    </span>
+                    <span
+                      className={`text-xs tabular-nums ${isChecked ? "text-muted-foreground line-through" : "text-muted-foreground"}`}
+                    >
+                      {trimNumber(item.quantity)} {item.unit}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -216,15 +201,15 @@ export default function ShopPage() {
 function LoadingSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="h-2 w-full animate-pulse bg-muted" />
+      <Skeleton className="h-4 w-48" />
       {[1, 2, 3].map((i) => (
         <div key={i} className="space-y-1">
-          <div className="h-3 w-20 animate-pulse bg-muted" />
+          <Skeleton className="h-3 w-20" />
           {[1, 2, 3].map((j) => (
             <div key={j} className="flex items-center gap-3 py-1.5">
-              <div className="h-4 w-4 animate-pulse bg-muted" />
-              <div className="h-4 flex-1 animate-pulse bg-muted" />
-              <div className="h-4 w-12 animate-pulse bg-muted" />
+              <Skeleton className="h-4 w-4" />
+              <Skeleton className="h-4 flex-1" />
+              <Skeleton className="h-4 w-12" />
             </div>
           ))}
         </div>

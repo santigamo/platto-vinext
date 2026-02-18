@@ -3,12 +3,11 @@
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
+import { MealCard } from "@/components/meal-card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getDayIndex } from "@/lib/date";
 import { api } from "../../../convex/_generated/api";
-import {
-  MEAL_LABELS,
-  MEAL_TYPES,
-  type MealType,
-} from "../../../shared/dishMetadata";
+import { MEAL_TYPES, type MealType } from "../../../shared/dishMetadata";
 
 function getCurrentMealType(): MealType {
   const hour = new Date().getHours();
@@ -18,13 +17,6 @@ function getCurrentMealType(): MealType {
   if (hour < 16) return "comida";
   if (hour < 19) return "merienda";
   return "cena";
-}
-
-function getDayIndex(startDateISO: string): number {
-  const start = new Date(`${startDateISO}T00:00:00`);
-  const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.floor((today.getTime() - start.getTime()) / 86400000);
 }
 
 export default function TodayPage() {
@@ -92,7 +84,7 @@ export default function TodayPage() {
       <h1 className="mb-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">
         {dayLabel}
       </h1>
-      <div className="space-y-3">
+      <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
         {MEAL_TYPES.map((mealType) => {
           const mealEntries = todayEntries.filter(
             (e) => e.mealType === mealType,
@@ -114,50 +106,16 @@ export default function TodayPage() {
   );
 }
 
-function MealCard({
-  mealType,
-  entries,
-  dishMap,
-  isCurrent,
-}: {
-  mealType: MealType;
-  entries: Array<{ dishId: string }>;
-  dishMap: Map<string, { _id: string; nameOriginal: string }>;
-  isCurrent: boolean;
-}) {
-  return (
-    <div
-      className={`border border-border ${isCurrent ? "border-l-2 border-l-primary" : ""}`}
-    >
-      <div className="border-b border-border px-3 py-1.5">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-          {MEAL_LABELS[mealType]}
-        </span>
-      </div>
-      <div className="px-3 py-2">
-        {entries.map((entry, i) => {
-          const dish = dishMap.get(entry.dishId);
-          return (
-            <p key={`${entry.dishId}-${i}`} className="text-sm leading-relaxed">
-              {dish?.nameOriginal ?? "—"}
-            </p>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function LoadingSkeleton() {
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 md:grid md:grid-cols-2 md:gap-3 md:space-y-0">
       {[1, 2, 3, 4, 5].map((i) => (
         <div key={i} className="border border-border">
           <div className="border-b border-border px-3 py-1.5">
-            <div className="h-3 w-16 animate-pulse bg-muted" />
+            <Skeleton className="h-3 w-16" />
           </div>
           <div className="px-3 py-2">
-            <div className="h-4 w-48 animate-pulse bg-muted" />
+            <Skeleton className="h-4 w-48" />
           </div>
         </div>
       ))}

@@ -855,3 +855,36 @@ Started: 2026-02-09
   - `CLERK_JWT_ISSUER_DOMAIN` goes in Convex dashboard env vars (not `.env.local`); `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` + `CLERK_SECRET_KEY` go in `.env.local`.
   - `clerkMiddleware()` makes all routes public by default; protection is opt-in per route.
 ---
+
+## [2026-02-18 14:30 CET] - [Terminal Gastronome Redesign]
+- Installed shadcn components: checkbox, skeleton, badge, separator.
+- Tweaked light theme CSS vars (background, border, muted, muted-foreground) for warmer off-white + stronger borders.
+- Extracted `getDayIndex` utility to `src/lib/date.ts` (was duplicated in page.tsx + plan/page.tsx).
+- Created shared UI components: `Panel` (CVA compound), `EmptyState`, `MealCard` (domain component with Badge + Panel).
+- Redesigned layout: icons in bottom nav (hugeicons), green top accent line for active tab, green dot status in header, max-w-4xl content constraint.
+- Refactored all 4 pages (Today/Plan/Shop/Generate) to use shared components + mobile-first responsive layout:
+  - Today: 2-col grid on desktop
+  - Plan: day grid (2-col md, 3-col lg) replacing tab-based single-day view
+  - Shop: Separator-based category dividers, shadcn Checkbox, ASCII progress bar, 2-col desktop
+  - Generate: Input component, build-log markers, centered form
+- Files changed:
+  - src/app/globals.css
+  - src/lib/date.ts (new)
+  - src/components/ui/panel.tsx (new)
+  - src/components/ui/empty-state.tsx (new)
+  - src/components/meal-card.tsx (new)
+  - src/components/ui/checkbox.tsx (shadcn)
+  - src/components/ui/skeleton.tsx (shadcn)
+  - src/components/ui/badge.tsx (shadcn)
+  - src/components/ui/separator.tsx (shadcn)
+  - src/app/app/layout.tsx
+  - src/app/app/page.tsx
+  - src/app/app/plan/page.tsx
+  - src/app/app/shop/page.tsx
+  - src/app/app/generate/page.tsx
+- **Learnings for future iterations:**
+  - shadcn generated files use no semicolons; run `pnpm biome check --fix` + `pnpm format` after installing.
+  - base-ui components use `render` prop for composition (not `asChild` like Radix).
+  - `@/` alias maps to `./src/*`; prefer it for all src-internal imports.
+  - For responsive grid + mobile stack, use `space-y-N md:grid md:grid-cols-N md:gap-N md:space-y-0` pattern.
+---

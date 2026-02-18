@@ -77,7 +77,10 @@
 ### Web UI
 
 - App routes live under `src/app/app/` with a shared client layout (`layout.tsx`) providing top bar + bottom navigation.
-- Bottom tabs use inverted `bg-foreground text-background` for active state, matching the terminal aesthetic.
+- Bottom tabs use top green accent line + icon for active state; icons from `@hugeicons/core-free-icons`.
+- Shared UI components: `Panel` (CVA compound in `ui/panel.tsx`), `EmptyState` (`ui/empty-state.tsx`), `MealCard` (domain component in `components/meal-card.tsx`).
+- `getDayIndex` utility lives in `src/lib/date.ts` (shared between Today + Plan pages).
+- Desktop layout uses `max-w-4xl mx-auto` content constraint; pages use responsive grid (`md:grid-cols-2`, `lg:grid-cols-3`).
 - Shopping page persists checked items in `localStorage` keyed by `planId`.
 - Generate page uses a Next.js server action that calls Vercel AI SDK `generateText` directly; reuses all shared generate utilities.
 - Server actions can import Node.js CLI utilities (e.g. `cli/utils/preferences.ts`) since they run server-side.
