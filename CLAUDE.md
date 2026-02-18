@@ -87,4 +87,4 @@
 - Clerk provides UI auth: `ClerkProvider` wraps everything in root layout, `ConvexProviderWithClerk` + `useAuth` forwards tokens to Convex.
 - Convex validates tokens via `convex/auth.config.ts` using `CLERK_JWT_ISSUER_DOMAIN` env var (set in Convex dashboard, not `.env.local`).
 - Use Convex's `<Authenticated>`/`<Unauthenticated>` (not Clerk's `<SignedIn>`/`<SignedOut>`) to confirm backend token validation.
-- `src/middleware.ts` runs `clerkMiddleware()` on all non-static routes; all routes are public by default (protection is opt-in).
+- `src/proxy.ts` (Next.js 16 renamed `middleware` → `proxy`) runs `clerkMiddleware()` on all non-static routes; all routes are public by default (protection is opt-in).
