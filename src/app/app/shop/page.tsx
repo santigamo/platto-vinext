@@ -7,6 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "../../../../convex/_generated/api";
+import { CATEGORY_LABELS } from "../../../../shared/dishMetadata";
 import {
   buildShoppingAggregation,
   type ShoppingItem,
@@ -158,7 +159,7 @@ export default function ShopPage() {
             <div className="mb-2 flex items-center gap-2">
               <Separator className="flex-1" />
               <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                {category}
+                {CATEGORY_LABELS[category] ?? category}
               </span>
               <Separator className="flex-1" />
             </div>

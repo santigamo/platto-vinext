@@ -36,5 +36,23 @@ export const DAY_NAMES_SHORT_ES = [
   "SÁB",
 ] as const;
 
+export const CATEGORY_LABELS: Record<string, string> = {
+  bebidas: "Bebidas",
+  carnes: "Carnes",
+  cereales: "Cereales",
+  condimentos: "Condimentos",
+  frutas: "Frutas",
+  frutos_secos: "Frutos secos",
+  grasas: "Grasas",
+  huevos: "Huevos",
+  lacteos: "Lácteos",
+  legumbres: "Legumbres",
+  otros: "Otros",
+  pescados: "Pescados",
+  semillas: "Semillas",
+  tuberculos: "Tubérculos",
+  verduras: "Verduras",
+};
+
 export const DISH_SEASONS = ["verano", "invierno", "any"] as const;
 export type DishSeason = (typeof DISH_SEASONS)[number];

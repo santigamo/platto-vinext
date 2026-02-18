@@ -1,16 +1,15 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { MealCard } from "@/components/meal-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCurrentMealType, getDayIndex } from "@/lib/date";
 import { api } from "../../../convex/_generated/api";
 import { MEAL_TYPES } from "../../../shared/dishMetadata";
 
 export default function TodayPage() {
-  const router = useRouter();
   const activePlan = useQuery(api.dietPlans.getActive, {});
   const entries = useQuery(
     api.dietPlanEntries.listByPlan,
@@ -28,18 +27,21 @@ export default function TodayPage() {
     ? getDayIndex(activePlan.startDateISO)
     : undefined;
 
-  useEffect(() => {
-    if (activePlan === null) {
-      router.replace("/app/plan");
-      return;
-    }
-    if (dayIndex !== undefined && (dayIndex < 0 || dayIndex > 5)) {
-      router.replace("/app/plan");
-    }
-  }, [activePlan, dayIndex, router]);
+  if (activePlan === undefined) {
+    return <LoadingSkeleton />;
+  }
+
+  if (activePlan === null) {
+    return (
+      <EmptyState
+        message="No hay plan activo"
+        actionLabel="Generar plan"
+        actionHref="/app/generate"
+      />
+    );
+  }
 
   if (
-    activePlan === undefined ||
     entries === undefined ||
     dishes === undefined
   ) {
@@ -47,12 +49,17 @@ export default function TodayPage() {
   }
 
   if (
-    activePlan === null ||
     dayIndex === undefined ||
     dayIndex < 0 ||
     dayIndex > 5
   ) {
-    return null;
+    return (
+      <EmptyState
+        message="El plan no corresponde a hoy"
+        actionLabel="Ver plan completo"
+        actionHref="/app/plan"
+      />
+    );
   }
 
   const dishMap = new Map(dishes.map((d) => [d._id, d]));
