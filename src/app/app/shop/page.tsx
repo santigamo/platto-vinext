@@ -171,7 +171,7 @@ export default function ShopPage() {
                     key={item.ingredientSlug}
                     type="button"
                     onClick={() => toggle(item.ingredientSlug)}
-                    className="flex w-full items-center gap-3 px-1 py-1.5 text-left"
+                    className="flex w-full items-center gap-3 px-1 py-1.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   >
                     <Checkbox
                       checked={isChecked}

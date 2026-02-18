@@ -1,5 +1,3 @@
-"use client";
-
 import { MEAL_LABELS, type MealType } from "../../shared/dishMetadata";
 import { Badge } from "./ui/badge";
 import { Panel, PanelBody, PanelHeader } from "./ui/panel";

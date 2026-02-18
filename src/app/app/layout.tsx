@@ -55,7 +55,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <Unauthenticated>
               <SignInButton mode="modal">
                 <button
-                  className="text-xs font-bold uppercase tracking-wider"
+                  className="text-xs font-bold uppercase tracking-wider hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   type="button"
                 >
                   Sign in
@@ -70,7 +70,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <div className="mx-auto max-w-4xl">{children}</div>
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background">
+      <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background pb-[env(safe-area-inset-bottom)]">
         <div className="mx-auto flex max-w-4xl">
           {TABS.map((tab) => {
             const isActive =
@@ -81,7 +81,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <Link
                 key={tab.href}
                 href={tab.href}
-                className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                   isActive ? "text-foreground" : "text-muted-foreground"
                 }`}
               >

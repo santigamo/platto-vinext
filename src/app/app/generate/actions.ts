@@ -2,6 +2,7 @@
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { auth } from "@clerk/nextjs/server";
 import { generateText } from "ai";
 import { ConvexHttpClient } from "convex/browser";
 import { loadPreferences } from "../../../../cli/utils/preferences";
@@ -89,6 +90,9 @@ export type GenerateResult = { ok: true } | { ok: false; reason: string };
 export async function generatePlan(
   input: GenerateInput,
 ): Promise<GenerateResult> {
+  const { userId } = await auth();
+  if (!userId) return { ok: false, reason: "Not authenticated" };
+
   try {
     const convex = getConvexClient();
     const model = process.env.LLM_MODEL ?? "openai/gpt-5.2";

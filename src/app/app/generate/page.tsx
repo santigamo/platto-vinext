@@ -70,7 +70,7 @@ export default function GeneratePage() {
     return (
       <div className="mx-auto max-w-md">
         <h1 className="mb-6 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-          Generando...
+          {"Generando\u2026"}
         </h1>
         <div className="space-y-2 font-mono text-sm">
           {STEPS.map((step, i) => {
@@ -92,7 +92,7 @@ export default function GeneratePage() {
                 </span>
                 <span className={isCurrent ? "animate-pulse" : ""}>
                   $ {step}
-                  {isCurrent ? "..." : ""}
+                  {isCurrent ? "\u2026" : ""}
                 </span>
               </div>
             );
@@ -168,7 +168,7 @@ export default function GeneratePage() {
 
         <button
           type="submit"
-          className="w-full bg-primary py-3 text-xs font-bold uppercase tracking-wider text-primary-foreground"
+          className="w-full bg-primary py-3 text-xs font-bold uppercase tracking-wider text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           Generar
         </button>

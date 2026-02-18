@@ -73,7 +73,7 @@ export default function PlanPage() {
                 key={name}
                 type="button"
                 onClick={() => setSelectedDay(i)}
-                className={`flex-1 py-2 text-center text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                className={`flex-1 py-2 text-center text-[10px] font-bold uppercase tracking-wider transition-colors hover:bg-foreground/90 hover:text-background focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
                   isActive
                     ? "bg-foreground text-background"
                     : "bg-muted text-muted-foreground"
